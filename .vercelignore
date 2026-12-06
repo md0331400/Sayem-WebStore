@@ -1,0 +1,11 @@
+tests/
+tools/
+# Private docs — never serve publicly (security review 2026-12-06).
+# SECURITY.md describes legacy password storage and system weaknesses;
+# database.rules.proposed.json is the not-yet-deployed ruleset.
+SECURITY.md
+FINAL-REPORT.md
+PRODUCTION-CHECKLIST.md
+DOWNLOADS-AND-UPDATES.md
+database.rules.proposed.json
+README.md

@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sayem WebStore — Free Apps &amp; Games Download</title>
+<meta name="description" content="Sayem WebStore is a free platform to discover, review and download apps and games for Android. Browse the catalog, read real user reviews and download in one tap — no login needed.">
+<meta name="author" content="Md. Abu Sayem (amisayem)">
+<meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://sayemwebstore.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sayem WebStore">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Sayem WebStore — Free Apps &amp; Games Download">
+<meta property="og:description" content="Discover, review and download free apps and games for Android — real user reviews, screenshots and one-tap downloads. No login needed.">
+<meta property="og:url" content="https://sayemwebstore.vercel.app/">
+<meta property="og:image" content="https://sayemwebstore.vercel.app/icons/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sayem WebStore — Free Apps &amp; Games Download">
+<meta name="twitter:description" content="Discover, review and download free apps and games for Android — no login needed.">
+<meta name="twitter:image" content="https://sayemwebstore.vercel.app/icons/icon-512.png">
+<script type="application/ld+json" id="pageJsonLd">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://sayemwebstore.vercel.app/#website",
+      "name": "Sayem WebStore",
+      "url": "https://sayemwebstore.vercel.app/",
+      "description": "Free apps and games download platform — discover, review and download apps and games for Android.",
+      "inLanguage": "en",
+      "publisher": { "@id": "https://sayemwebstore.vercel.app/#organization" },
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": { "@type": "EntryPoint", "urlTemplate": "https://sayemwebstore.vercel.app/search?q={search_term_string}" },
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://sayemwebstore.vercel.app/#organization",
+      "name": "Sayem WebStore",
+      "url": "https://sayemwebstore.vercel.app/",
+      "logo": "https://sayemwebstore.vercel.app/icons/icon-512.png",
+      "email": "abusayem0866@gmail.com",
+      "address": { "@type": "PostalAddress", "addressCountry": "BD" },
+      "founder": { "@type": "Person", "name": "Md. Abu Sayem" }
+    }
+  ]
+}
+</script>
+<script>
+  // Apply saved theme before first paint (no flash)
+  try {
+    if (localStorage.getItem("samweb_theme") === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  } catch (e) {}
+</script>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip-link" href="#homePage">Skip to content</a>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Online / offline status pill -->
+<div class="status-dock">
+  <div class="network-pill online hidden" id="networkPill">Online • synced</div>
+</div>
+
+<!-- PWA install banner -->
+<div class="install-banner hidden" id="installBanner">
+  <div class="install-banner-copy">
+    <strong>Sayem WebStore</strong>
+    <span id="installBannerText">Install for quick access and offline-ready loading.</span>
+  </div>
+  <div class="install-banner-actions">
+    <button class="btn btn-primary btn-sm" id="bannerInstallBtn" onclick="triggerInstallPrompt()"><img src="/icons/download.gif" alt="" width="18" height="18" class="ui-gif-icon"> Install App</button>
+    <button class="btn btn-ghost btn-sm" onclick="dismissInstallBanner()">Not now</button>
+  </div>
+</div>
+
+<!-- ============ HEADER ============ -->
+<header class="site-header">
+  <div class="container nav-shell">
+    <div class="header-left">
+      <div class="menu-btn" onclick="openMenu()" aria-label="Open menu"><span></span><span></span><span></span></div>
+    </div>
+
+    <div class="brand" onclick="goHome()" role="link" tabindex="0" aria-label="Sayem WebStore home">
+      <div class="brand-mark">
+        <img id="headerLogoImg" src="/icons/icon-192.png" alt="Sayem WebStore logo" width="36" height="36" style="display:none;">
+        <div class="brand-emoji" id="headerLogoEmoji">🛒</div>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-title" id="websiteName">Sayem WebStore</div>
+        <div class="brand-subtitle">Apps &amp; Games Store</div>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <div class="header-user" id="headerUser" style="display:none;"></div>
+      <button class="icon-btn" onclick="openSearch()" aria-label="Search apps and games">🔍</button>
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Switch to dark mode"><img src="/icons/night.gif" alt="" width="20" height="20" class="ui-gif-icon"></button>
+      <button class="btn btn-primary nav-auth-btn" id="headerLoginBtn" onclick="showPage('authPage')"><img src="/icons/key.gif" alt="" width="20" height="20" class="ui-gif-icon"> Login</button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ HOME PAGE ============ -->
+<main id="homePage" class="page active">
+
+  <!-- FEATURED APP BANNER (top, like app store banners) -->
+  <section class="banner-section">
+    <div class="container">
+      <div class="feature-banner hidden" id="featureBanner"></div>
+    </div>
+  </section>
+
+  <!-- AD SLOT: home top (managed from Admin Panel → Ads Manager) -->
+  <div class="container"><div class="ad-slot hidden" data-ad-slot="home_top"></div></div>
+
+  <!-- HERO -->
+  <section class="hero-section">
+    <div class="container">
+      <h1 class="hero-title">Discover Apps &amp; Games You'll Love</h1>
+      <p class="hero-sub">Free apps &amp; games — browse, review and download in one tap. No login needed to download.</p>
+      <div class="metric-grid">
+        <div class="metric-card"><strong id="heroAppsCount">0</strong><span>Apps</span></div>
+        <div class="metric-card"><strong id="heroDownloadsCount">0</strong><span>Downloads</span></div>
+        <div class="metric-card"><strong id="heroRatingCount">0.0</strong><span>Avg Rating</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRUST -->
+  <section class="trust-section">
+    <div class="container trust-grid">
+      <div class="trust-card">
+        <div class="trust-icon">🔗</div>
+        <div>
+          <h2>Direct Publisher Links</h2>
+          <p>Download buttons take you straight to the developer's own page or file. We never re-host or modify installers and never ask for payment.</p>
+        </div>
+      </div>
+      <div class="trust-card">
+        <div class="trust-icon">🧩</div>
+        <div>
+          <h2>Curated Collection</h2>
+          <p>Handpicked apps and games across categories, regularly updated.</p>
+        </div>
+      </div>
+      <div class="trust-card">
+        <div class="trust-icon">🛡️</div>
+        <div>
+          <h2>Community Reviews</h2>
+          <p>Real user ratings and reviews help you decide before you download.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURED -->
+  <section class="content-section" id="featuredSection">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">Featured Picks</h2>
+        <span class="section-meta">Handpicked for you</span>
+      </div>
+      <div class="featured-grid" id="featuredGrid"></div>
+    </div>
+  </section>
+
+  <!-- LATEST ADDITIONS -->
+  <section class="content-section hidden" id="latestSection">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">Latest Additions</h2>
+        <a class="section-meta section-link" href="/apps" data-nav>See all apps →</a>
+      </div>
+      <div class="apps-grid" id="latestGrid"></div>
+    </div>
+  </section>
+
+  <!-- AD SLOT: home middle -->
+  <div class="container"><div class="ad-slot hidden" data-ad-slot="home_mid"></div></div>
+
+  <!-- ALL APPS -->
+  <section class="content-section" id="appsSection">
+    <div class="container">
+      <div class="section-header section-header-wrap">
+        <h2 class="section-title">All Apps &amp; Games</h2>
+        <span class="section-meta" id="appCount">0 apps available</span>
+      </div>
+      <div class="category-filters" id="categoryFilters"></div>
+      <div class="apps-grid" id="appsGrid" style="margin-top:10px;"><div class="spinner"></div></div>
+    </div>
+  </section>
+
+  <!-- AD SLOT: home bottom -->
+  <div class="container"><div class="ad-slot hidden" data-ad-slot="home_bottom"></div></div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <img src="/icons/icon-192.png" alt="Sayem WebStore logo">
+            <div>
+              <strong id="footerBrandName">Sayem WebStore</strong>
+              <span>Apps &amp; Games Download Platform</span>
+            </div>
+          </div>
+          <p class="footer-copy" style="margin-top:10px;">A free platform to discover and download the best apps and games. Built with ❤️ in Bangladesh.</p>
+        </div>
+        <div class="footer-links">
+          <h3>Quick Links</h3>
+          <a class="footer-link" href="/" data-nav>Home</a>
+          <a class="footer-link" href="/apps" data-nav>Apps</a>
+          <a class="footer-link" href="/games" data-nav>Games</a>
+          <a class="footer-link" href="/search" data-nav>Search</a>
+        </div>
+        <div class="footer-links">
+          <h3>Support</h3>
+          <a class="footer-link" href="/faq" data-nav>FAQ</a>
+          <button class="footer-link" onclick="openReport()">Report Us</button>
+          <button class="footer-link" onclick="openAbout()">About</button>
+          <button class="footer-link" id="installBtn" onclick="triggerInstallPrompt()">Install App</button>
+        </div>
+        <div class="footer-links">
+          <h3>Legal</h3>
+          <a class="footer-link" href="/terms" data-nav>Terms of Use</a>
+          <a class="footer-link" href="/privacy" data-nav>Privacy Policy</a>
+          <a class="footer-link" href="/disclaimer" data-nav>Disclaimer</a>
+        </div>
+      </div>
+      <p class="footer-note" style="text-align:center;margin-top:14px;">© 2026 Sayem WebStore. All rights reserved.</p>
+    </div>
+  </footer>
+</main>
+
+<!-- ============ SEARCH PAGE ============ -->
+<div id="searchPage" class="page">
+  <div class="container search-page">
+    <div class="search-page-head">
+      <button class="btn btn-ghost btn-sm" onclick="goHome()">← Back</button>
+      <div class="search-wrap search-page-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchPageInput" placeholder="Search apps &amp; games..." oninput="renderSearchResults()" aria-label="Search apps and games">
+        <button class="search-clear" id="searchClearBtn" onclick="clearSearch()" aria-label="Clear search" style="display:none;">✕</button>
+      </div>
+    </div>
+
+    <div id="popularBox">
+      <div class="popular-title">Popular Searches</div>
+      <div class="popular-list" id="popularSearches"></div>
+    </div>
+
+    <div class="section-meta" id="searchCount" style="margin:16px 0 8px;"></div>
+    <div class="apps-grid" id="searchResults"></div>
+  </div>
+</div>
+
+<!-- ============ GAMES PAGE ============ -->
+<div id="gamesPage" class="page">
+  <div class="container page-container">
+    <div class="section-header section-header-wrap">
+      <h1 class="section-title"><img src="/icons/video-game.gif" alt="" width="28" height="28" class="ui-gif-icon"> Games</h1>
+      <span class="section-meta" id="gamesCount"></span>
+    </div>
+    <div class="category-filters" id="gamesCategoryFilters"></div>
+    <div class="ad-slot hidden" data-ad-slot="games_top"></div>
+    <div class="apps-grid" id="gamesGrid"></div>
+  </div>
+</div>
+
+<!-- ============ APPS PAGE ============ -->
+<div id="appsPage" class="page">
+  <div class="container page-container">
+    <div class="section-header section-header-wrap">
+      <h1 class="section-title"><img src="/icons/checklist.gif" alt="" width="28" height="28" class="ui-gif-icon"> Apps</h1>
+      <span class="section-meta" id="appsPageCount"></span>
+    </div>
+    <div class="category-filters" id="appsCategoryFilters"></div>
+    <div class="ad-slot hidden" data-ad-slot="apps_top"></div>
+    <div class="apps-grid" id="appsPageGrid"></div>
+  </div>
+</div>
+
+<!-- ============ FAQ PAGE ============ -->
+<div id="faqPage" class="page">
+  <div class="container page-container">
+    <h1 class="page-title">Frequently Asked Questions</h1>
+    <div class="page-content">
+      <div class="faq-item">
+        <div class="faq-q">How do I download an app or game?</div>
+        <div class="faq-a">Tap the Download button on any app card, the featured banner or an app page. No login is needed — the button opens the publisher's own download link and the download count updates automatically.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Is Sayem WebStore free?</div>
+        <div class="faq-a">Yes. Browsing and downloading apps on Sayem WebStore is completely free.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Do I need an account?</div>
+        <div class="faq-a">No. You can browse and download every app and game as a guest. A free account is only needed to submit ratings and reviews, report problems, and use account-only features.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">How do I rate or review an app?</div>
+        <div class="faq-a">Open the app details, tap the stars to select a rating, write your review, and press Submit Review. You can update your review anytime.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Is it safe to download from here?</div>
+        <div class="faq-a">We hand-pick every listing and link to the publisher's own download page, but we cannot scan or verify third-party files ourselves. Before installing, check the source, review the permissions the app requests, and read community reviews. See our Disclaimer for details.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">I found a broken link or wrong information. What should I do?</div>
+        <div class="faq-a">Please use the Report Us option in the menu and tell us the app name and the issue — we fix it as soon as possible.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DISCLAIMER PAGE ============ -->
+<div id="disclaimerPage" class="page">
+  <div class="container page-container">
+    <h1 class="page-title">Disclaimer</h1>
+    <div class="page-content">
+      <p>Sayem WebStore is an independent apps and games discovery platform. We are not affiliated with, endorsed by, or sponsored by Google Play, the Android brand, or any app developer or publisher listed on this website.</p>
+      <h2>App Listings</h2>
+      <p>All app names, logos, icons, screenshots, and trademarks displayed on this website belong to their respective owners and are used only to identify and describe the products. Listing an app does not imply any partnership with its developer.</p>
+      <h2>Downloads</h2>
+      <p>Downloads may be hosted by third-party servers. Sayem WebStore does not guarantee the availability, safety, or functionality of any file. Users download and install apps at their own risk and should always verify the source and requested permissions.</p>
+      <h2>Content Accuracy</h2>
+      <p>We try to keep all information accurate and up to date, but we make no warranties about completeness, reliability, or accuracy of any content on this website.</p>
+      <h2>Copyright</h2>
+      <p>If you believe any content on this website infringes your copyright, contact us at <a href="mailto:abusayem0866@gmail.com">abusayem0866@gmail.com</a> and we will remove it promptly.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TERMS OF USE PAGE ============ -->
+<div id="termsPage" class="page">
+  <div class="container page-container">
+    <h1 class="page-title">Terms of Use</h1>
+    <div class="page-content">
+      <p>By accessing or using Sayem WebStore, you agree to these Terms of Use. If you do not agree, please do not use the website.</p>
+      <h2>Accounts</h2>
+      <p>When you create an account you must provide accurate information and keep your password safe. You are responsible for all activity that happens under your account.</p>
+      <h2>Acceptable Use</h2>
+      <ul>
+        <li>Do not post spam, abusive, or misleading reviews.</li>
+        <li>Do not attempt to abuse, overload, or hack the website.</li>
+        <li>Do not misuse download counters or any other feature.</li>
+      </ul>
+      <h2>Downloads</h2>
+      <p>Download buttons lead to third-party pages or files hosted by publishers. Downloads and installs are performed at your own risk. We are not responsible for any damage, data loss, or other issues caused by third-party apps or websites.</p>
+      <h2>Analytics &amp; Attribution</h2>
+      <p>We count anonymous, aggregate traffic (source, campaign and landing page totals per day) to understand which channels bring visitors. These counts contain no identity, IP address or device fingerprint. When you sign up, the source that brought you here is stored with your account as described in the Privacy Policy.</p>
+      <h2>Changes</h2>
+      <p>We may update these terms at any time. Continued use of the website after changes means you accept the updated terms.</p>
+      <h2>Contact</h2>
+      <p>Questions about these terms? Email us at <a href="mailto:abusayem0866@gmail.com">abusayem0866@gmail.com</a>.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PRIVACY POLICY PAGE ============ -->
+<div id="privacyPage" class="page">
+  <div class="container page-container">
+    <h1 class="page-title">Privacy Policy</h1>
+    <div class="page-content">
+      <p>This policy describes exactly what Sayem WebStore collects, where it is stored, and what we do not collect. Last updated: September 2026.</p>
+      <h2>Information We Collect</h2>
+      <ul>
+        <li><strong>Account data (only if you sign up):</strong> name, email address, phone number, gender and password. Used solely to manage your account, your reviews and your reports.</li>
+        <li><strong>User content:</strong> ratings, reviews and problem reports you choose to submit, shown publicly with your display name.</li>
+        <li><strong>Signup attribution:</strong> when you create an account we store which source brought you here (for example a UTM campaign, a referring website, or "Direct") together with your own answer to "how did you hear about us". This is stored with your account record.</li>
+        <li><strong>Anonymous aggregate traffic counts:</strong> once per browser session (not per page view) we add one count to daily totals for traffic source, campaign and landing page. These totals contain <em>no</em> identity, no IP address, no cookies and no device fingerprint, and cannot be traced back to you.</li>
+      </ul>
+      <h2>What We Do Not Collect</h2>
+      <ul>
+        <li>No IP addresses, no precise location, no advertising identifiers and no cross-site tracking.</li>
+        <li>No per-page-view tracking: aggregate counters receive at most one event per browser session.</li>
+        <li>We never sell or rent personal data to anyone.</li>
+      </ul>
+      <h2>Information Stored On Your Device</h2>
+      <p>Your browser keeps: your login session, theme preference, a cached copy of the app catalogue for offline use, your pre-signup attribution state (deleted after 90 days if you never sign up), and a session flag that prevents duplicate aggregate counts. Clearing site data removes all of it.</p>
+      <h2>Where Data Is Stored</h2>
+      <p>Account data, reviews, reports and aggregate counters are stored securely on our backend (Firebase Realtime Database, accessed only by the server — the website never talks to the database directly from your browser). Passwords are verified by the server and are never stored in plain text. See our security notes for details.</p>
+      <h2>Third Parties</h2>
+      <ul>
+        <li><strong>Downloads:</strong> download buttons lead to publishers' own websites or files, which have their own privacy policies. We are not responsible for their practices.</li>
+        <li><strong>Ad slots:</strong> promotional slots on this site may contain third-party ad code configured by the site operator; such third-party code is governed by its own policy.</li>
+      </ul>
+      <h2>Legacy Visit Records</h2>
+      <p>Before September 2026 this site kept per-device visit records (including IP address and device details). That collection has been discontinued. Remaining legacy records are hidden from normal use, can be viewed only in masked form by the site administrator, and can be permanently purged on request.</p>
+      <h2>Your Choices</h2>
+      <p>You can browse and download everything without an account. You may request deletion of your account, reviews or legacy records at any time by emailing us; deletion is performed manually and confirmed by reply.</p>
+      <h2>Contact</h2>
+      <p>Questions about your data? Email us at <a href="mailto:abusayem0866@gmail.com">abusayem0866@gmail.com</a>.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ AUTH PAGE ============ -->
+<div id="authPage" class="page">
+  <div class="auth-page">
+    <div class="auth-shell">
+      <div class="auth-panel">
+        <div class="auth-panel-copy">
+          <div class="eyebrow">👋 Join the community</div>
+          <h2>One account.<br>Every app you love.</h2>
+          <p>Browse and download freely — no account needed. Sign in to review, rate, report issues and keep your favorite apps in reach across devices.</p>
+        </div>
+        <div class="auth-benefits">
+          <div class="auth-benefit"><span>⚡</span><p>Guest downloads — no login required</p></div>
+          <div class="auth-benefit"><span>⭐</span><p>Rate apps and help the community</p></div>
+          <div class="auth-benefit"><span>🔒</span><p>Your data stays private and secure</p></div>
+        </div>
+      </div>
+
+      <div class="auth-box">
+        <div class="auth-logo">
+          <img id="authLogoImg" src="/icons/icon-192.png" alt="Sayem WebStore logo" style="display:none;">
+          <div class="auth-logo-icon" id="authLogoIcon">🛒</div>
+          <div class="auth-logo-title">Sayem WebStore</div>
+        </div>
+
+        <div class="auth-tabs">
+          <button class="auth-tab active" onclick="switchAuth('login')">Login</button>
+          <button class="auth-tab" onclick="switchAuth('signup')">Sign Up</button>
+        </div>
+
+        <div class="error-msg" id="signupError"></div>
+
+        <!-- LOGIN FORM -->
+        <form class="auth-form active" id="loginForm" onsubmit="doLogin(); return false;">
+          <div class="input-group">
+            <label for="loginEmail">Email or Phone Number</label>
+            <input type="text" id="loginEmail" placeholder="Enter email or number" autocomplete="username" maxlength="120">
+          </div>
+          <div class="input-group">
+            <label for="loginPass">Password</label>
+            <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password" maxlength="128">
+          </div>
+          <button class="btn btn-primary btn-full" type="submit">🔑 Login</button>
+          <button class="btn btn-ghost btn-full btn-sm" type="button" onclick="sendPasswordReset()">Forgot password?</button>
+          <div class="auth-switch">Don't have an account? <a onclick="switchAuth('signup')">Sign Up</a></div>
+        </form>
+
+        <!-- SIGNUP FORM -->
+        <form class="auth-form" id="signupForm" onsubmit="doSignup(); return false;">
+          <div class="input-group">
+            <label for="signName">Full Name</label>
+            <input type="text" id="signName" placeholder="Your full name" autocomplete="name" maxlength="100">
+          </div>
+          <div class="input-group">
+            <label for="signEmail">Email Address</label>
+            <input type="email" id="signEmail" placeholder="your@email.com" autocomplete="email" maxlength="120">
+          </div>
+          <div class="input-group">
+            <label for="signPhone">Phone Number</label>
+            <input type="tel" id="signPhone" placeholder="+880..." autocomplete="tel" maxlength="30">
+          </div>
+          <div class="input-group">
+            <label>Gender</label>
+            <div class="gender-options">
+              <button type="button" class="gender-opt selected" onclick="selectGender('Male', this)">👨 Male</button>
+              <button type="button" class="gender-opt" onclick="selectGender('Female', this)">👩 Female</button>
+              <button type="button" class="gender-opt" onclick="selectGender('Other', this)">🌈 Other</button>
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="signSource">How did you hear about Sayem WebStore? <span class="label-optional">(optional)</span></label>
+            <select id="signSource">
+              <option value="">Select an option…</option>
+              <option value="Google">Google</option>
+              <option value="Facebook">Facebook</option>
+              <option value="Instagram">Instagram</option>
+              <option value="TikTok">TikTok</option>
+              <option value="YouTube">YouTube</option>
+              <option value="Telegram">Telegram</option>
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="Friend / Someone shared it">Friend / Someone shared it</option>
+              <option value="Another website">Another website</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="signPass">Password</label>
+            <input type="password" id="signPass" placeholder="Create password (6–128 chars)" autocomplete="new-password" maxlength="128">
+          </div>
+          <button class="btn btn-primary btn-full" type="submit">✨ Create Account</button>
+          <div class="auth-switch">Already have an account? <a onclick="switchAuth('login')">Login</a></div>
+        </form>
+
+        <div style="margin-top:14px;">
+          <button class="btn btn-ghost btn-full btn-sm" onclick="showPage('homePage')">← Back to Home</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SIDE MENU ============ -->
+<div class="side-overlay" id="sideOverlay" onclick="closeMenu()"></div>
+<aside class="side-menu" id="sideMenu">
+  <div class="side-menu-header">
+    <div class="side-menu-logo">Sayem WebStore</div>
+    <button class="close-btn" onclick="closeMenu()">✕</button>
+  </div>
+  <nav class="side-menu-nav" id="sideNav"></nav>
+  <div class="side-menu-footer" id="sideFooter"></div>
+</aside>
+
+<!-- ============ APP DETAIL PAGE ============ -->
+<div id="appDetailPage" class="page">
+  <div class="container page-container app-detail-page">
+    <button class="btn btn-ghost btn-sm" onclick="closeAppDetailPage()">← Back</button>
+    <div id="appDetailPageContent"></div>
+  </div>
+</div>
+
+<!-- ============ REPORT MODAL ============ -->
+<div class="overlay hidden" id="reportOverlay" onclick="closeReportM(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">📣 Report Us</h3>
+      <button class="close-btn" onclick="closeModal('reportOverlay')">✕</button>
+    </div>
+    <p class="modal-subtext" style="margin-bottom:16px;">Have a problem or suggestion? Let us know!</p>
+    <div class="input-group"><label for="rSubject">Subject</label><input type="text" id="rSubject" placeholder="What's the issue?"></div>
+    <div class="input-group"><label for="rMsg">Message</label><textarea id="rMsg" placeholder="Describe in detail..."></textarea></div>
+    <button class="btn btn-primary btn-full" onclick="sendReport()">🚀 Submit Report</button>
+  </div>
+</div>
+
+<!-- ============ ABOUT MODAL ============ -->
+<div class="overlay hidden" id="aboutOverlay" onclick="closeAboutM(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">ℹ️ About</h3>
+      <button class="close-btn" onclick="closeModal('aboutOverlay')">✕</button>
+    </div>
+    <div class="about-top">
+      <img id="aboutLogoImg" src="/icons/icon-192.png" alt="Sayem WebStore logo" style="display:none;">
+      <div class="about-avatar" id="aboutLogoEmoji">🛒</div>
+      <div>
+        <h3>Sayem WebStore</h3>
+        <p>Apps &amp; Games Download Platform</p>
+      </div>
+    </div>
+    <div class="about-info-row"><div class="about-info-label">Creator</div><div class="about-info-value">Md. Abu Sayem (amisayem)</div></div>
+    <div class="about-info-row"><div class="about-info-label">Address</div><div class="about-info-value">Bangladesh 🇧🇩</div></div>
+    <div class="about-info-row"><div class="about-info-label">Email</div><div class="about-info-value">abusayem0866@gmail.com</div></div>
+    <div class="about-info-row"><div class="about-info-label">Version</div><div class="about-info-value"><span class="chip">v4.1.0</span></div></div>
+    <div class="about-box">Sayem WebStore is a free platform to discover and download the best apps and games. Built with ❤️ in Bangladesh.</div>
+  </div>
+</div>
+
+<noscript>
+  <div style="padding:20px;font-family:sans-serif;font-size:15px;">
+    Sayem WebStore is a free apps &amp; games download platform — discover, review and download the best apps and games in one place. Please enable JavaScript for the full experience.
+  </div>
+</noscript>
+
+<!-- Floating ad slot (social bar / popup style scripts — managed from Admin Panel → Ads Manager) -->
+<div class="ad-slot-floating" data-ad-slot="floating" style="display:contents;"></div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>
