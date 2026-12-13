@@ -1063,6 +1063,13 @@ function selectGender(gender, el) {
 }
 window.selectGender = selectGender;
 
+
+function skeletonCards(count = 6) {
+  return Array.from({ length: count }, () =>
+    '<div class="skeleton-card" aria-hidden="true"><div class="skeleton-icon"></div><div class="skeleton-line medium"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>'
+  ).join("");
+}
+
 function setAuthLoading(buttonId, loading, loadingText) {
   const btn = $(buttonId);
   if (!btn) return;
@@ -1846,7 +1853,7 @@ async function loadApps() {
 
   if (appsFetchInFlight) return appsFetchInFlight;
   const grid = $("appsGrid");
-  if (grid && !allApps.length && $("homePage")?.classList.contains("active")) grid.innerHTML = '<div class="spinner"></div>';
+  if (grid && !allApps.length && $("homePage")?.classList.contains("active")) grid.innerHTML = skeletonCards(6);
 
   appsFetchInFlight = (async () => {
     try {

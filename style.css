@@ -3011,3 +3011,32 @@ textarea:focus-visible,
 .btn .nav-icon-svg { width: 18px; height: 18px; color: currentColor; }
 .footer-link { display: inline-flex; align-items: center; gap: 6px; }
 .footer-link svg { margin-right: 0; width: 17px; height: 17px; }
+
+/* Skeleton loading cards */
+.skeleton-card {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 16px;
+  min-height: 150px;
+}
+.skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  background: linear-gradient(90deg, var(--hover) 25%, var(--border) 50%, var(--hover) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-line.short { width: 45%; }
+.skeleton-line.medium { width: 70%; }
+.skeleton-icon {
+  width: 52px; height: 52px; border-radius: 14px; margin-bottom: 14px;
+  background: linear-gradient(90deg, var(--hover) 25%, var(--border) 50%, var(--hover) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
