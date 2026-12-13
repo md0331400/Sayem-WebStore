@@ -1256,15 +1256,19 @@ a {
 
 .side-menu {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: min(88vw, 300px);
-  height: 100vh;
-  height: 100dvh;
+  top: 10px;
+  left: 10px;
+  width: min(86vw, 300px);
+  height: calc(100vh - 20px);
+  height: calc(100dvh - 20px);
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
   padding-top: max(env(safe-area-inset-top), 0px);
   background: var(--card);
   border-right: 1px solid var(--border);
-  transform: translateX(-100%);
+  transform: translateX(calc(-100% - 20px));
   transition: transform 0.32s ease;
   z-index: 73;
   display: flex;
