@@ -2419,3 +2419,11 @@ onAuthStateChanged(auth, async (authUser) => {
 window.__pageLoadedAt = Date.now();
 initShell();
 onApiReady();
+
+window.toggleMeetDeveloper = function () {
+  const box = document.getElementById("meetDeveloper");
+  const btn = document.getElementById("meetDevBtn");
+  if (!box) return;
+  const show = box.classList.toggle("hidden") === false;
+  if (btn) btn.textContent = show ? "Hide Developer Info" : "Meet the Developer";
+};

@@ -525,22 +525,28 @@
 <div class="overlay hidden" id="aboutOverlay" onclick="closeAboutM(event)">
   <div class="modal">
     <div class="modal-header">
-      <h3 class="modal-title">ℹ️ About</h3>
+      <h3 class="modal-title">About Sayem WebStore</h3>
       <button class="close-btn" onclick="closeModal('aboutOverlay')">✕</button>
     </div>
     <div class="about-top">
       <img id="aboutLogoImg" src="/icons/icon-192.png" alt="Sayem WebStore logo" style="display:none;">
-      <div class="about-avatar" id="aboutLogoEmoji">🛒</div>
+      <div class="about-avatar" id="aboutLogoEmoji"></div>
       <div>
         <h3>Sayem WebStore</h3>
         <p>Apps &amp; Games Download Platform</p>
       </div>
     </div>
-    <div class="about-info-row"><div class="about-info-label">Creator</div><div class="about-info-value">Md. Abu Sayem (amisayem)</div></div>
-    <div class="about-info-row"><div class="about-info-label">Address</div><div class="about-info-value">Bangladesh 🇧🇩</div></div>
-    <div class="about-info-row"><div class="about-info-label">Email</div><div class="about-info-value">abusayem0866@gmail.com</div></div>
+    <div class="about-box">Sayem WebStore is a free platform to discover, review and download apps and games in one place. Every download goes straight to the publisher's own link — we never re-host installers and never ask for payment.</div>
+    <div class="about-info-row"><div class="about-info-label">What you get</div><div class="about-info-value">Free apps &amp; games, real reviews</div></div>
+    <div class="about-info-row"><div class="about-info-label">Downloads</div><div class="about-info-value">Direct publisher links</div></div>
     <div class="about-info-row"><div class="about-info-label">Version</div><div class="about-info-value"><span class="chip">v4.1.0</span></div></div>
-    <div class="about-box">Sayem WebStore is a free platform to discover and download the best apps and games. Built in Bangladesh.</div>
+    <button class="btn btn-primary btn-full" type="button" onclick="toggleMeetDeveloper()" id="meetDevBtn" style="margin-top:14px;">Meet the Developer</button>
+    <div id="meetDeveloper" class="hidden" style="margin-top:14px;">
+      <div class="about-info-row"><div class="about-info-label">Developer</div><div class="about-info-value">Md. Abu Sayem (amisayem)</div></div>
+      <div class="about-info-row"><div class="about-info-label">From</div><div class="about-info-value">Dhaka, Bangladesh</div></div>
+      <div class="about-info-row"><div class="about-info-label">Email</div><div class="about-info-value">abusayem0866@gmail.com</div></div>
+      <div class="about-box">Hi, I'm Sayem — an Android developer from Bangladesh. I built Sayem WebStore so everyone can find and download great apps and games easily, for free.</div>
+    </div>
   </div>
 </div>
 
