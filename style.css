@@ -3048,3 +3048,12 @@ textarea:focus-visible,
 @media (max-width: 640px) {
   .install-banner { left: 12px; right: 12px; width: auto; }
 }
+
+/* Compact install banner */
+.install-banner { width: min(300px, calc(100vw - 24px)); padding: 14px; gap: 10px; border-radius: 16px; }
+.install-banner-copy strong { font-size: 0.9rem; }
+.install-banner-copy span { font-size: 0.8rem; }
+.install-banner-actions .btn { padding: 8px 10px; font-size: 0.82rem; }
+@media (max-width: 640px) {
+  .install-banner { left: 12px; right: 12px; width: auto; bottom: 12px; }
+}
