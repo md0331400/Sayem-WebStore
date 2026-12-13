@@ -3057,3 +3057,30 @@ textarea:focus-visible,
 @media (max-width: 640px) {
   .install-banner { left: 12px; right: 12px; width: auto; bottom: 12px; }
 }
+
+/* Empty states: full-width, centered, premium */
+.empty-block, .empty-state {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  padding: 44px 20px;
+  border: 1px dashed var(--border);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--card), transparent);
+  color: var(--text-dim);
+  font-size: 0.92rem;
+}
+.empty-state::before, .empty-block::before {
+  content: "";
+  width: 52px; height: 52px; border-radius: 16px;
+  background: var(--hover);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f97316' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 26px;
+}
