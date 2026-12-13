@@ -1834,8 +1834,7 @@ a {
   right: 12px;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   z-index: 65;
-  width: 200px;
-  height: 200px;
+  width: min(280px, calc(100vw - 24px));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -1868,9 +1867,14 @@ a {
 .install-banner-actions {
   display: flex;
   flex-direction: row;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
   width: 100%;
+}
+.install-banner-actions .btn {
+  flex: 1;
+  white-space: nowrap;
+  justify-content: center;
 }
 
 /* ---------- Toast / spinner ---------- */
