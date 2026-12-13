@@ -2995,3 +2995,15 @@ textarea:focus-visible,
   max-width: 100%;
   overscroll-behavior-x: contain;
 }
+
+/* Inline SVG icons inside buttons and footer links */
+.btn svg, .footer-link svg, .icon-btn svg, .theme-toggle svg {
+  display: inline-block;
+  vertical-align: -4px;
+  margin-right: 6px;
+  color: currentColor;
+}
+.icon-btn svg, .theme-toggle svg { margin-right: 0; vertical-align: middle; }
+.btn .nav-icon-svg { width: 18px; height: 18px; color: currentColor; }
+.footer-link { display: inline-flex; align-items: center; gap: 6px; }
+.footer-link svg { margin-right: 0; width: 17px; height: 17px; }
