@@ -1040,6 +1040,19 @@ function selectGender(gender, el) {
 }
 window.selectGender = selectGender;
 
+function setAuthLoading(buttonId, loading, loadingText) {
+  const btn = $(buttonId);
+  if (!btn) return;
+  if (loading) {
+    btn.dataset.originalText = btn.textContent;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>${loadingText}`;
+  } else {
+    btn.disabled = false;
+    if (btn.dataset.originalText) btn.textContent = btn.dataset.originalText;
+  }
+}
+
 async function doLogin() {
   const identifier = $("loginEmail")?.value.trim();
   const pass = $("loginPass")?.value || "";
@@ -1052,6 +1065,7 @@ async function doLogin() {
     else navigate(lastNonDetailPath && lastNonDetailPath !== "/" ? lastNonDetailPath : "/");
   };
 
+  setAuthLoading("loginSubmit", true, "Logging in...");
   try {
     if (identifier.includes("@")) {
       // Migrated account: Firebase Auth first, profile via the backend (B3).
@@ -1099,6 +1113,8 @@ async function doLogin() {
   } catch (e) {
     console.error("Login error:", e);
     toast("Login failed. Please check your connection and try again.", "error");
+  } finally {
+    setAuthLoading("loginSubmit", false);
   }
 }
 window.doLogin = doLogin;
@@ -1160,6 +1176,7 @@ async function doSignup() {
   let acquisition = null;
   try { acquisition = getSignupAcquisition(sourceAnswer); } catch {}
 
+  setAuthLoading("signupSubmit", true, "Creating account...");
   try {
     // B1 creates the Firebase Auth user SERVER-side (password never leaves
     // the HTTPS request to the backend) and returns a custom token + profile.
@@ -1198,6 +1215,8 @@ async function doSignup() {
   } catch (e) {
     console.error("Signup error:", e);
     toast("Signup failed. Please check your connection and try again.", "error");
+  } finally {
+    setAuthLoading("signupSubmit", false);
   }
 }
 window.doSignup = doSignup;
