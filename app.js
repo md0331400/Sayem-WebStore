@@ -662,7 +662,7 @@ function updateInstallUI() {
 
   if (banner) {
     const elapsed = Date.now() - (window.__pageLoadedAt || Date.now());
-    banner.classList.toggle("hidden", !shouldShow || dismissed || elapsed < 20000);
+    banner.classList.add("hidden"); // popup removed: install stays in sidebar/footer
     if (shouldShow && !dismissed && elapsed < 20000 && !window.__installBannerTimer) {
       window.__installBannerTimer = setTimeout(() => updateInstallUI(), 20000 - elapsed);
     }
