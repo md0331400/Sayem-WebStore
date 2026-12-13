@@ -918,6 +918,7 @@ async function syncAuthProfile(authUser) {
   }
 }
 function clearSession() {
+  window.__savedSessionHint = null;
   currentUser = null;
   window.currentUser = null;
   localStorage.removeItem("samweb_user");
@@ -929,10 +930,11 @@ function updateHeaderUser() {
   const headerUser = $("headerUser");
   const authBtn = $("headerLoginBtn");
 
-  if (currentUser) {
+  const displayUser = currentUser || window.__savedSessionHint;
+  if (displayUser) {
     if (headerUser) {
       headerUser.style.display = "block";
-      headerUser.textContent = (currentUser.name || "User").split(" ")[0];
+      headerUser.textContent = (displayUser.name || "User").split(" ")[0];
     }
     if (authBtn) authBtn.classList.add("hidden");
   } else {
@@ -2404,7 +2406,7 @@ onAuthStateChanged(auth, async (authUser) => {
   if (authUser) {
     try { idTokenCache = await authUser.getIdToken(); } catch {}
     if (apiReady) await syncAuthProfile(authUser);
-  } else if (currentUser?.uid) {
+  } else if (currentUser?.uid || window.__savedSessionHint) {
     idTokenCache = null;
     clearSession();
   }
