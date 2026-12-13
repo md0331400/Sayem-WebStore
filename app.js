@@ -629,7 +629,8 @@ function updateConnectionState() {
 
 function updateInstallUI() {
   const shouldShow = canShowInstallUI();
-  const dismissed = sessionStorage.getItem(CACHE_KEYS.installDismissed) === "1";
+  const dismissedAt = Number(localStorage.getItem(CACHE_KEYS.installDismissed) || 0);
+  const dismissed = dismissedAt > 0 && Date.now() - dismissedAt < 7 * 24 * 60 * 60 * 1000;
   const label = deferredInstallPrompt
     ? "Install App"
     : isIOS()
@@ -667,7 +668,7 @@ function updateInstallUI() {
 }
 
 function dismissInstallBanner() {
-  sessionStorage.setItem(CACHE_KEYS.installDismissed, "1");
+  localStorage.setItem(CACHE_KEYS.installDismissed, String(Date.now()));
   updateInstallUI();
 }
 window.dismissInstallBanner = dismissInstallBanner;
@@ -685,7 +686,7 @@ async function triggerInstallPrompt() {
     const choice = await deferredInstallPrompt.userChoice;
     if (choice.outcome === "accepted") {
       toast(`Thanks for installing ${getSiteName()}!`, "success");
-      sessionStorage.setItem(CACHE_KEYS.installDismissed, "1");
+      localStorage.setItem(CACHE_KEYS.installDismissed, String(Date.now()));
     } else {
       toast("Installation was dismissed.", "info");
     }
@@ -931,7 +932,7 @@ function updateHeaderUser() {
   if (currentUser) {
     if (headerUser) {
       headerUser.style.display = "block";
-      headerUser.textContent = `👤 ${(currentUser.name || "User").split(" ")[0]}`;
+      headerUser.textContent = (currentUser.name || "User").split(" ")[0];
     }
     if (authBtn) authBtn.classList.add("hidden");
   } else {
@@ -2301,13 +2302,13 @@ function setupGlobalEvents() {
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredInstallPrompt = event;
-    sessionStorage.removeItem(CACHE_KEYS.installDismissed);
+    localStorage.removeItem(CACHE_KEYS.installDismissed);
     updateInstallUI();
   });
 
   window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
-    sessionStorage.setItem(CACHE_KEYS.installDismissed, "1");
+    localStorage.setItem(CACHE_KEYS.installDismissed, String(Date.now()));
     updateInstallUI();
     toast(`${getSiteName()} installed successfully!`, "success");
   });
