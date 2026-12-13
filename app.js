@@ -1097,7 +1097,7 @@ async function doLogin() {
   if (!apiReady) { toast("Connecting to server...", "info"); return; }
 
   const finishLogin = async () => {
-    toast(`Welcome back, ${currentUser.name || "User"}! 🎉`, "success");
+    toast(`Welcome back, ${currentUser.name || "User"}!`, "success");
     if (currentRoute.kind === "detail" || currentRoute.kind === "notfound") rerenderCurrentDetail();
     else navigate(lastNonDetailPath && lastNonDetailPath !== "/" ? lastNonDetailPath : "/");
   };
@@ -1142,7 +1142,7 @@ async function doLogin() {
     if (legacy?.customToken) {
       const cred = await AuthApi.signInWithCustomToken(auth, legacy.customToken);
       await cacheIdToken(cred.user);
-      if (legacy.migration?.performed) toast("Account security upgraded successfully. ✅", "success", 3200);
+      if (legacy.migration?.performed) toast("Account security upgraded successfully.", "success", 3200);
       if (await syncAuthProfile(cred.user)) { await finishLogin(); return; }
       if (legacy.profile) { saveSession(legacy.profile); await finishLogin(); return; }
     }
@@ -1246,7 +1246,7 @@ async function doSignup() {
     }
     if (res?.profile) saveSession(res.profile);
     else if (res?.key) saveSession({ key: res.key, name, email, number: phone, gender: selectedGender });
-    toast("Account created successfully! 🎉", "success");
+    toast("Account created successfully!", "success");
     ["signName","signEmail","signPhone","signPass"].forEach((id) => { const el=$(id); if(el) el.value=""; });
     if (currentRoute.kind === "detail" || currentRoute.kind === "notfound") rerenderCurrentDetail(); else navigate("/");
   } catch (e) {
@@ -1658,7 +1658,7 @@ function renderHeroBanner(source = allApps) {
     return `
     <div class="banner-slide ${i === 0 ? "active" : ""}">
       <div class="banner-copy">
-        <span class="banner-badge">🔥 Featured App</span>
+        <span class="banner-badge">Featured App</span>
         <h2 class="banner-title">${escapeHtml(app.name)}</h2>
         <div class="banner-meta">
           <span>${ratingLabel(app)}</span>
@@ -2054,7 +2054,7 @@ async function submitReview(appName) {
     // In-session own-review state: the only way stars pre-fill after submit
     // (public reviews never carry reviewer identity).
     ownReviewByApp[currentAppId] = { rating: selectedRatingValue };
-    toast(res?.updated ? "Your review has been updated! ✅" : "Review submitted! Thanks! 🎉", "success");
+    toast(res?.updated ? "Your review has been updated!" : "Review submitted! Thanks!", "success");
     if ($("reviewText")) $("reviewText").value = "";
     // Reload the app with fresh public reviews + aggregate.
     try {
@@ -2121,7 +2121,7 @@ async function performDownloadHandoff(key, link, event) {
       toast("This download link is not available yet.", "error");
       return false;
     }
-    toast("Download started! 🚀", "success");
+    toast("Download started!", "success");
     window.location.assign(res.url);
     return true;
   } catch (e) {
@@ -2159,7 +2159,7 @@ async function downloadApp(key, link) {
       toast("This download link is not available yet.", "error");
       return;
     }
-    toast("Download started! 🚀", "success");
+    toast("Download started!", "success");
     window.location.assign(res.url);
   } catch (e) {
     console.warn("Download resolve failed:", e);
@@ -2223,7 +2223,7 @@ async function sendReport() {
       idempotency: idemKey,
       body: { subject: sub, message: msg, idempotencyKey: idemKey },
     });
-    toast("Report submitted! 🙏", "success");
+    toast("Report submitted!", "success");
     if ($("rSubject")) $("rSubject").value = "";
     if ($("rMsg")) $("rMsg").value = "";
     closeModal("reportOverlay");
@@ -2399,7 +2399,7 @@ function initShell() {
 
 function onApiReady() {
   apiReady = true;
-  console.log("Backend API connected ✅");
+  console.log("Backend API connected");
   loadApps();
   loadWebsiteSettings();
   subscribeAds();
