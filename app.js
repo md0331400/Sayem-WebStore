@@ -940,6 +940,29 @@ function updateHeaderUser() {
   }
 }
 
+
+const NAV_ICONS = {
+  home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/>',
+  gamepad: '<path d="M6 12h4M8 10v4"/><path d="M15 13h.01M18 11h.01"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 4.5A3 3 0 0 0 7.6 17l1.7-1.7h5.4L16.4 17a3 3 0 0 0 4.6-1.9l.9-4.5A4.7 4.7 0 0 0 17.3 5Z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  unlink: '<path d="m18.8 13.2 2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="m5.2 10.8-2 2a5 5 0 0 0 7 7l1.2-1.2"/><path d="m2 2 20 20"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/>',
+  shield: '<path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+  flag: '<path d="M4 22V4a1 1 0 0 1 1-1h13l-2.5 4L18 11H5"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/>',
+  download: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  key: '<circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3"/><path d="m16 7 3 3"/>'
+};
+function navIcon(name) {
+  const paths = NAV_ICONS[name];
+  if (!paths) return "";
+  return `<svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
 function menuIconHtml(src, alt = "") {
   const rawPath = String(src || "");
   if (!rawPath) return "";
@@ -964,22 +987,22 @@ function buildSideMenu() {
   footer.innerHTML = "";
 
   const items = [
-    { label: "Home", icon: null, path: "/" },
-    { label: "Games", icon: "icons/video-game.gif", path: "/games" },
-    { label: "Apps", icon: "icons/checklist.gif", path: "/apps" },
-    { label: "FAQ", icon: null, path: "/faq" },
-    { label: "Disclaimer", icon: "icons/broken-link.gif", path: "/disclaimer" },
-    { label: "Terms of Use", icon: "icons/checklist.gif", path: "/terms" },
-    { label: "Privacy Policy", icon: "icons/lock.gif", path: "/privacy" },
-    { label: "Report Us", icon: "icons/report.gif", action: openReport },
-    { label: "About", icon: "icons/support.gif", action: openAbout },
-    { label: getSavedTheme() === "dark" ? "Switch to Light" : "Switch to Dark", icon: getSavedTheme() === "dark" ? "icons/sun.gif" : "icons/night.gif", action: toggleTheme }
+    { label: "Home", icon: "home", path: "/" },
+    { label: "Games", icon: "gamepad", path: "/games" },
+    { label: "Apps", icon: "grid", path: "/apps" },
+    { label: "FAQ", icon: "help", path: "/faq" },
+    { label: "Disclaimer", icon: "unlink", path: "/disclaimer" },
+    { label: "Terms of Use", icon: "file", path: "/terms" },
+    { label: "Privacy Policy", icon: "shield", path: "/privacy" },
+    { label: "Report Us", icon: "flag", action: openReport },
+    { label: "About", icon: "info", action: openAbout },
+    { label: getSavedTheme() === "dark" ? "Switch to Light" : "Switch to Dark", icon: getSavedTheme() === "dark" ? "sun" : "moon", action: toggleTheme }
   ];
 
   items.forEach((item) => {
     const btn = document.createElement("button");
     btn.className = "nav-item";
-    btn.innerHTML = `<span class="nav-icon">${item.icon ? menuIconHtml(item.icon, item.label) : ""}</span>${item.label}`;
+    btn.innerHTML = `<span class="nav-icon">${navIcon(item.icon)}</span>${item.label}`;
     btn.onclick = () => {
       if (item.path) navigate(item.path);
       else if (item.action) item.action();
@@ -991,7 +1014,7 @@ function buildSideMenu() {
   if (canShowInstallUI()) {
     const installBtn = document.createElement("button");
     installBtn.className = "nav-item";
-    installBtn.innerHTML = `<span class="nav-icon">${menuIconHtml("icons/download.gif", "Install")}</span>${escapeHtml(installLabel)}`;
+    installBtn.innerHTML = `<span class="nav-icon">${navIcon("download")}</span>${escapeHtml(installLabel)}`;
     installBtn.onclick = () => triggerInstallPrompt();
     nav.appendChild(installBtn);
   }
@@ -1005,10 +1028,10 @@ function buildSideMenu() {
           <div class="side-user-email">${escapeHtml(currentUser.email || currentUser.number || "")}</div>
         </div>
       </div>
-      <button class="btn btn-danger btn-full btn-sm" onclick="doLogout()">🚪 Logout</button>
+      <button class="btn btn-danger btn-full btn-sm" onclick="doLogout()">Logout</button>
     `;
   } else {
-    footer.innerHTML = '<button class="btn btn-primary btn-full" onclick="showPage(\'authPage\'); closeMenu();">🔑 Login / Sign Up</button>';
+    footer.innerHTML = '<button class="btn btn-primary btn-full" onclick="showPage(\'authPage\'); closeMenu();">Login / Sign Up</button>';
   }
 }
 
@@ -1046,7 +1069,7 @@ function setAuthLoading(buttonId, loading, loadingText) {
   if (loading) {
     btn.dataset.originalText = btn.textContent;
     btn.disabled = true;
-    btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>${loadingText}`;
+    btn.innerHTML = `${loadingText}<span class="btn-dots" aria-hidden="true"><span></span><span></span><span></span></span>`;
   } else {
     btn.disabled = false;
     if (btn.dataset.originalText) btn.textContent = btn.dataset.originalText;
