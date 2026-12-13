@@ -3044,3 +3044,7 @@ textarea:focus-visible,
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+
+@media (max-width: 640px) {
+  .install-banner { left: 12px; right: 12px; width: auto; }
+}

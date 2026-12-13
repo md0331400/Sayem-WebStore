@@ -661,7 +661,11 @@ function updateInstallUI() {
   }
 
   if (banner) {
-    banner.classList.toggle("hidden", !shouldShow || dismissed);
+    const elapsed = Date.now() - (window.__pageLoadedAt || Date.now());
+    banner.classList.toggle("hidden", !shouldShow || dismissed || elapsed < 20000);
+    if (shouldShow && !dismissed && elapsed < 20000 && !window.__installBannerTimer) {
+      window.__installBannerTimer = setTimeout(() => updateInstallUI(), 20000 - elapsed);
+    }
   }
 
   buildSideMenu();
@@ -2412,5 +2416,6 @@ onAuthStateChanged(auth, async (authUser) => {
   }
 });
 
+window.__pageLoadedAt = Date.now();
 initShell();
 onApiReady();
