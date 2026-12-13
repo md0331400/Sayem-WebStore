@@ -1167,7 +1167,7 @@ async function doSignup() {
     const idemKey = newIdempotencyKey();
     const body = {
       displayName: name, name, email, password: pass,
-      phone, number: phone, gender: selectedGender,
+      phone, number: phone, gender: String(selectedGender || "").toLowerCase(),
       idempotencyKey: idemKey,
     };
     if (sourceAnswer) body.sourceAnswer = sourceAnswer;
