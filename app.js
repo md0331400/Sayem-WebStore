@@ -641,7 +641,7 @@ function updateInstallUI() {
   ["installBtn", "bannerInstallBtn"].forEach((id) => {
     const btn = $(id);
     if (!btn) return;
-    btn.innerHTML = `<img src="/icons/download.gif" alt="" width="18" height="18" class="ui-gif-icon"> ${escapeHtml(label)}`;
+    btn.innerHTML = `${navIcon("download")} ${escapeHtml(label)}`;
     btn.classList.toggle("hidden", !shouldShow);
   });
 
@@ -2249,7 +2249,7 @@ function applyTheme(theme, persist = true) {
   }
   const toggleBtn = $("themeToggle");
   if (toggleBtn) {
-    toggleBtn.innerHTML = `<img src="/icons/${finalTheme === "dark" ? "sun.gif" : "night.gif"}" alt="" width="20" height="20" class="ui-gif-icon">`;
+    toggleBtn.innerHTML = navIcon(finalTheme === "dark" ? "sun" : "moon");
     toggleBtn.setAttribute("aria-label", finalTheme === "dark" ? "Switch to light mode" : "Switch to dark mode");
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');

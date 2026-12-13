@@ -85,7 +85,7 @@
     <span id="installBannerText">Install for quick access and offline-ready loading.</span>
   </div>
   <div class="install-banner-actions">
-    <button class="btn btn-primary btn-sm" id="bannerInstallBtn" onclick="triggerInstallPrompt()"><img src="/icons/download.gif" alt="" width="18" height="18" class="ui-gif-icon"> Install App</button>
+    <button class="btn btn-primary btn-sm" id="bannerInstallBtn" onclick="triggerInstallPrompt()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg> Install App</button>
     <button class="btn btn-ghost btn-sm" onclick="dismissInstallBanner()">Not now</button>
   </div>
 </div>
@@ -110,9 +110,9 @@
 
     <div class="nav-actions">
       <div class="header-user" id="headerUser" style="display:none;"></div>
-      <button class="icon-btn" onclick="openSearch()" aria-label="Search apps and games">🔍</button>
-      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Switch to dark mode"><img src="/icons/night.gif" alt="" width="20" height="20" class="ui-gif-icon"></button>
-      <button class="btn btn-primary nav-auth-btn" id="headerLoginBtn" onclick="showPage('authPage')"><img src="/icons/key.gif" alt="" width="20" height="20" class="ui-gif-icon"> Login</button>
+      <button class="icon-btn" onclick="openSearch()" aria-label="Search apps and games"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Switch to dark mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg></button>
+      <button class="btn btn-primary nav-auth-btn" id="headerLoginBtn" onclick="showPage('authPage')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3"/><path d="m16 7 3 3"/></svg> Login</button>
     </div>
   </div>
 </header>
@@ -147,21 +147,21 @@
   <section class="trust-section">
     <div class="container trust-grid">
       <div class="trust-card">
-        <div class="trust-icon">🔗</div>
+        <div class="trust-icon"><svg class="ui-icon trust-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></div>
         <div>
           <h2>Direct Publisher Links</h2>
           <p>Download buttons take you straight to the developer's own page or file. We never re-host or modify installers and never ask for payment.</p>
         </div>
       </div>
       <div class="trust-card">
-        <div class="trust-icon">🧩</div>
+        <div class="trust-icon"><svg class="ui-icon trust-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3a2 2 0 1 0 4 0h3v5a2 2 0 1 0 0 4v5h-5a2 2 0 1 1-4 0H7v-5a2 2 0 1 0 0-4V3h5a2 2 0 0 0 2 0Z"/></svg></div>
         <div>
           <h2>Curated Collection</h2>
           <p>Handpicked apps and games across categories, regularly updated.</p>
         </div>
       </div>
       <div class="trust-card">
-        <div class="trust-icon">🛡️</div>
+        <div class="trust-icon"><svg class="ui-icon trust-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></div>
         <div>
           <h2>Community Reviews</h2>
           <p>Real user ratings and reviews help you decide before you download.</p>
@@ -222,7 +222,7 @@
               <span>Apps &amp; Games Download Platform</span>
             </div>
           </div>
-          <p class="footer-copy" style="margin-top:10px;">A free platform to discover and download the best apps and games. Built with ❤️ in Bangladesh.</p>
+          <p class="footer-copy" style="margin-top:10px;">A free platform to discover and download the best apps and games. Built in Bangladesh.</p>
         </div>
         <div class="footer-links">
           <h3>Quick Links</h3>
@@ -256,7 +256,7 @@
     <div class="search-page-head">
       <button class="btn btn-ghost btn-sm" onclick="goHome()">← Back</button>
       <div class="search-wrap search-page-bar">
-        <span class="search-icon">🔍</span>
+        <span class="search-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
         <input type="text" id="searchPageInput" placeholder="Search apps &amp; games..." oninput="renderSearchResults()" aria-label="Search apps and games">
         <button class="search-clear" id="searchClearBtn" onclick="clearSearch()" aria-label="Clear search" style="display:none;">✕</button>
       </div>
@@ -276,7 +276,7 @@
 <div id="gamesPage" class="page">
   <div class="container page-container">
     <div class="section-header section-header-wrap">
-      <h1 class="section-title"><img src="/icons/video-game.gif" alt="" width="28" height="28" class="ui-gif-icon"> Games</h1>
+      <h1 class="section-title"><svg class="ui-icon title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h4M8 10v4"/><path d="M15 13h.01M18 11h.01"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 4.5A3 3 0 0 0 7.6 17l1.7-1.7h5.4L16.4 17a3 3 0 0 0 4.6-1.9l.9-4.5A4.7 4.7 0 0 0 17.3 5Z"/></svg> Games</h1>
       <span class="section-meta" id="gamesCount"></span>
     </div>
     <div class="category-filters" id="gamesCategoryFilters"></div>
@@ -289,7 +289,7 @@
 <div id="appsPage" class="page">
   <div class="container page-container">
     <div class="section-header section-header-wrap">
-      <h1 class="section-title"><img src="/icons/checklist.gif" alt="" width="28" height="28" class="ui-gif-icon"> Apps</h1>
+      <h1 class="section-title"><svg class="ui-icon title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Apps</h1>
       <span class="section-meta" id="appsPageCount"></span>
     </div>
     <div class="category-filters" id="appsCategoryFilters"></div>
@@ -565,7 +565,7 @@
     <div class="about-info-row"><div class="about-info-label">Address</div><div class="about-info-value">Bangladesh 🇧🇩</div></div>
     <div class="about-info-row"><div class="about-info-label">Email</div><div class="about-info-value">abusayem0866@gmail.com</div></div>
     <div class="about-info-row"><div class="about-info-label">Version</div><div class="about-info-value"><span class="chip">v4.1.0</span></div></div>
-    <div class="about-box">Sayem WebStore is a free platform to discover and download the best apps and games. Built with ❤️ in Bangladesh.</div>
+    <div class="about-box">Sayem WebStore is a free platform to discover and download the best apps and games. Built in Bangladesh.</div>
   </div>
 </div>
 

@@ -1356,6 +1356,15 @@ a {
 }
 
 
+.ui-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-block;
+  vertical-align: middle;
+  color: currentColor;
+}
+.trust-svg { width: 24px; height: 24px; color: var(--primary); }
+.title-svg { width: 26px; height: 26px; color: var(--primary); }
 .ui-gif-icon {
   width: 20px;
   height: 20px;
