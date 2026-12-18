@@ -569,7 +569,9 @@ test("escapeHtml/truncateText", () => {
  });
  test("service worker protects fresh deployments", () => {
    const c = fs.readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
-   assertIncludes(c, "sayem-static-v19");
+   const version = c.match(/sayem-static-v(\d+)/)?.[1];
+   assert(version, "static cache carries a version");
+   assertIncludes(c, `sayem-runtime-v${version}`);
    assertIncludes(c, "const freshAsset");
    assertIncludes(c, "HTML/JS/CSS/manifest");
    assertIncludes(c, "githubusercontent.com");
@@ -590,23 +592,13 @@ test("escapeHtml/truncateText", () => {
    const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
    assertIncludes(app, "comment.length > 2000");
  });
- test("admin panel includes account blocking and TOTP second factor (no Firebase SDK)", () => {
+ test("legacy /admin/ only redirects to the separate Admin Panel", () => {
    const c = fs.readFileSync(new URL("../admin/index.html", import.meta.url), "utf8");
-   assertIncludes(c, "toggleUserBlocked");
-   // Admin login is password (F1) + TOTP/recovery code (F2); there is no
-   // Firebase SDK in the admin panel and no password-reset flow.
-   assertIncludes(c, "adminTotpCode");
-   assertIncludes(c, "doAdminTotp");
-   assertIncludes(c, "newAdminTotp");
-   assertIncludes(c, "/v1/admin/auth/totp");
-   // CODE-11: the dead envUpdateRequired branch is gone — no client-side
-   // verifier-rotation toast remains (the backend always returns false).
-   assertNotIncludes(c, "rotate ADMIN_PASSWORD_VERIFIER");
-   assertNotIncludes(c, "envUpdateRequired) {");
+   assertIncludes(c, "https://sayemadmin.vercel.app/");
+   assertIncludes(c, 'http-equiv="refresh"');
+   assertNotIncludes(c, "toggleUserBlocked");
    assertNotIncludes(c, "firebase-app");
    assertNotIncludes(c, "firebase-auth");
-   assertNotIncludes(c, "reauthenticateWithCredential");
-   assertNotIncludes(c, "sendAdminPasswordReset");
  });
  test("storefront uses the backend API client, not Firebase RTDB", () => {
    const c = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");

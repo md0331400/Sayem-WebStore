@@ -98,10 +98,11 @@ try {
     assertIncludes(body, "404");
     assertIncludes(body, "Sayem WebStore");
   });
-  await test("/admin serves the admin panel", async () => {
+  await test("/admin redirects to the separate Admin Panel", async () => {
     const { status, body } = await get("/admin");
     assertEq(status, 200);
-    assertIncludes(body, "Sayem WebStore • Admin Panel");
+    assertIncludes(body, "Admin Panel moved");
+    assertIncludes(body, "https://sayemadmin.vercel.app/");
   });
 
   // ============ CRAWLER-FACING APP PAGES ============
