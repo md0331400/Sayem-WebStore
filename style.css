@@ -3395,3 +3395,29 @@ textarea:focus-visible,
 .app-name { font-size: .95rem; }
 .app-category, .app-card-meta, .app-rating { font-size: .8rem; line-height: 1.35; }
 .banner-side .btn { display: none; }
+
+/* Banner light: glow spreads from app icon to banner edges */
+.banner-slide { position: relative; isolation: isolate; overflow: hidden; }
+.banner-slide::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(circle at 86% 50%, rgba(255,138,36,.55) 0%, rgba(255,110,20,.28) 28%, rgba(255,90,0,.10) 55%, transparent 78%),
+    linear-gradient(100deg, transparent 30%, rgba(255,120,30,.12) 100%);
+  animation: bannerLight 3.6s ease-in-out infinite alternate;
+}
+@keyframes bannerLight {
+  from { opacity: .75; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.06); }
+}
+.banner-icon-shell {
+  box-shadow: 0 0 44px rgba(255,130,30,.65), 0 0 110px rgba(255,110,20,.45);
+  border-color: rgba(255,150,60,.55);
+}
+.banner-slide.active { animation: bannerFade .55s ease; }
+@media (max-width: 640px) {
+  .banner-slide::before {
+    background:
+      radial-gradient(circle at 88% 42%, rgba(255,138,36,.6) 0%, rgba(255,110,20,.3) 30%, rgba(255,90,0,.1) 58%, transparent 80%),
+      linear-gradient(100deg, transparent 25%, rgba(255,120,30,.14) 100%);
+  }
+}
