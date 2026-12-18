@@ -1740,7 +1740,26 @@ function renderFeaturedGrid(source = allApps) {
     return;
   }
 
-  grid.innerHTML = featured.map(cardHtmlFor).join("");
+  grid.innerHTML = featured
+    .map((app) => {
+      const path = getAppPath(app, slugIndex);
+      return `
+      <a class="featured-card" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
+        <div class="featured-top">
+          ${getCardIconHtml(app, "featured-icon", 'width="44" height="44" loading="lazy" decoding="async"')}
+          <span class="chip">${escapeHtml(app.category || "App")}</span>
+        </div>
+        <div class="featured-copy">
+          <h3>${escapeHtml(app.name)}</h3>
+          <p class="featured-desc">${escapeHtml(truncateText(cleanDescriptionText(app.description) || "No description available.", 120))}</p>
+        </div>
+        <div class="featured-meta">
+          <span>${ratingLabel(app)}</span>
+          <span>${formatNum(app.downloads || 0)} downloads</span>
+        </div>
+      </a>`;
+    })
+    .join("");
 }
 
 function renderLatestGrid(source = allApps) {
