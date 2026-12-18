@@ -23,6 +23,7 @@ import {
   homeJsonLd,
   appJsonLd,
   uiIcon,
+  cleanDescriptionText,
 } from "./seo-utils.js";
 import { initAttribution, getSignupAcquisition, getSuggestedSignupOption } from "./attribution.js";
 
@@ -1666,7 +1667,7 @@ function renderHeroBanner(source = allApps) {
           <span>${formatNum(app.downloads || 0)} downloads</span>
           <span>${escapeHtml(app.category || "App")}</span>
         </div>
-        <p class="banner-desc">${escapeHtml(String(app.description || "Discover and download this app now.").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/^#{1,4}\s+.*$/gm, "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim().slice(0, 150))}</p>
+        <p class="banner-desc">${escapeHtml(truncateText(cleanDescriptionText(app.description) || "Discover and download this app now.", 150))}</p>
         <a class="btn btn-ghost btn-sm" href="${escapeHtml(path)}" data-nav>Details</a>
       </div>
       <div class="banner-side">
@@ -1739,7 +1740,7 @@ function renderFeaturedGrid(source = allApps) {
         </div>
         <div class="featured-copy">
           <h3>${escapeHtml(app.name)}</h3>
-          <p class="featured-desc">${escapeHtml((app.description || "No description available.").slice(0, 120))}${(app.description || "").length > 120 ? "…" : ""}</p>
+          <p class="featured-desc">${escapeHtml(truncateText(cleanDescriptionText(app.description) || "No description available.", 120))}</p>
         </div>
         <div class="featured-meta">
           <span>${ratingLabel(app)}</span>
