@@ -3387,3 +3387,11 @@ textarea:focus-visible,
 .banner-desc { -webkit-line-clamp: 1; }
 .footer-copy { color: var(--text-dim); }
 .header-logo img, .brand-logo { width: 40px; height: 40px; }
+
+/* Square cards again, compact art */
+.app-card { aspect-ratio: 1 / 1; padding: 12px; overflow: hidden; }
+.app-card-art { aspect-ratio: auto; height: 52%; margin-bottom: 8px; }
+.app-card-art .app-icon-shell { width: auto; height: 100%; aspect-ratio: 1 / 1; }
+.app-name { font-size: .95rem; }
+.app-category, .app-card-meta, .app-rating { font-size: .8rem; line-height: 1.35; }
+.banner-side .btn { display: none; }

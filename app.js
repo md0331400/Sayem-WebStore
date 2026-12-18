@@ -1667,7 +1667,7 @@ function renderHeroBanner(source = allApps) {
           <span>${escapeHtml(app.category || "App")}</span>
         </div>
         <p class="banner-desc">${escapeHtml(truncateText(cleanDescriptionText(app.description) || "", 48))}</p>
-        <a class="btn btn-ghost btn-sm" href="${escapeHtml(path)}" data-nav>Details</a>
+        
       </div>
       <div class="banner-side">
         <div class="banner-icon-shell">
@@ -1675,9 +1675,6 @@ function renderHeroBanner(source = allApps) {
             ? `<img src="${escapeHtml(app.imageUrl)}" alt="${escapeHtml(app.name)} icon" width="64" height="64" loading="lazy" decoding="async" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"><span class="app-icon-fallback" style="display:none">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>`
             : `<span class="app-icon-fallback">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>`}
         </div>
-        ${hasLink
-          ? `<a class="btn btn-primary" href="${escapeHtml(app.link)}" data-download-key="${escapeHtml(String(app.key))}" data-download-url="${escapeHtml(app.link)}">Install</a>`
-          : `<button class="btn btn-primary" disabled>Install</button>`}
       </div>
     </div>`;
   };
