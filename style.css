@@ -3324,3 +3324,27 @@ textarea:focus-visible,
 .app-card { padding: 16px; gap: 8px; }
 .app-desc-snippet { -webkit-line-clamp: 1; }
 .category-chip { box-shadow: none; }
+
+/* Reference card size: grid cards, never one full-width card */
+.apps-grid, .featured-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.apps-grid:has(> :only-child), .featured-grid:has(> :only-child) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.app-card { min-height: 260px; }
+@media (max-width: 900px) {
+  .apps-grid, .featured-grid,
+  .apps-grid:has(> :only-child), .featured-grid:has(> :only-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .apps-grid, .featured-grid,
+  .apps-grid:has(> :only-child), .featured-grid:has(> :only-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .app-card { min-height: 230px; padding: 14px; }
+}

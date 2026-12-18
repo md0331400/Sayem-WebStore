@@ -1648,11 +1648,6 @@ function renderHeroBanner(source = allApps) {
     })
     .slice(0, 10);
 
-  if (publicSource.length <= 4) {
-    banner.classList.add("hidden");
-    banner.innerHTML = "";
-    return;
-  }
   if (!apps.length) {
     banner.classList.add("hidden");
     banner.innerHTML = "";
