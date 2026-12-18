@@ -39,6 +39,17 @@ export function truncateText(text, max = 155) {
   return `${(lastSpace > 60 ? cut.slice(0, lastSpace) : cut).replace(/[,.;:!?\-]+$/, "")}…`;
 }
 
+/** Plain-text version of a Markdown description for meta tags and snippets. */
+export function cleanDescriptionText(text) {
+  return String(text || "")
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "")
+    .replace(/^#{1,4}\s+.*$/gm, "")
+    .replace(/\*\*/g, "")
+    .replace(/^[-*•]\s+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function formatDateLabel(ts) {
   const n = Number(ts);
   if (!Number.isFinite(n) || n <= 0) return "";
@@ -260,7 +271,7 @@ export function buildAppViewModel(app, opts = {}) {
 
   const description = String(app.description || "").trim();
   const metaDescription = description
-    ? truncateText(description, 158)
+    ? truncateText(cleanDescriptionText(description), 158)
     : `Download ${app.name || "this " + typeLabel.toLowerCase()} (${category}) free on ${siteName}. Ratings, screenshots and one-tap download — no login required.`;
 
   return {
