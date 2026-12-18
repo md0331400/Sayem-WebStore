@@ -421,7 +421,7 @@ export function renderDescriptionHtml(text) {
 export function appCardHtml(app, path) {
   const avg = getAverageRating(app);
   const ratingLabel =
-    avg === null ? "New" : `${uiIcon("star", "ui-icon rating-star")} ${avg}`;
+    avg === null ? '<span class="rating-new">New</span>' : `${uiIcon("star", "ui-icon rating-star")} ${avg}`;
   const bg = isSafeAssetUrl(app.backgroundImageUrl) ? app.backgroundImageUrl : "";
   const version = app.versionName ? `v${escapeHtml(app.versionName)}` : "";
   return `

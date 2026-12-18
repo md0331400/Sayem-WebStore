@@ -1663,10 +1663,10 @@ function renderHeroBanner(source = allApps) {
         <h2 class="banner-title">${escapeHtml(app.name)}</h2>
         <div class="banner-meta">
           <span>${ratingLabel(app)}</span>
-          <span>${formatNum(app.downloads || 0)} downloads</span>
+          <span>${formatNum(app.downloads || 0)} download${Number(app.downloads) === 1 ? "" : "s"}</span>
           <span>${escapeHtml(app.category || "App")}</span>
         </div>
-        <p class="banner-desc">${escapeHtml(truncateText(cleanDescriptionText(app.description) || "Discover and download this app now.", 150))}</p>
+        <p class="banner-desc">${escapeHtml(truncateText(cleanDescriptionText(app.description) || "", 48))}</p>
         <a class="btn btn-ghost btn-sm" href="${escapeHtml(path)}" data-nav>Details</a>
       </div>
       <div class="banner-side">
@@ -1699,7 +1699,7 @@ function buildChipsHtml(containerPageKey, source) {
   return categories
     .map((category) => {
       const count = category === "All" ? source.length : source.filter((app) => (app.category || "Other") === category).length;
-      return `<button class="category-chip ${active === category ? "active" : ""}" onclick='setCategoryFilter(${toJsString(containerPageKey)}, ${toJsString(category)})'>${escapeHtml(category)} <span style="opacity:.75">(${count})</span></button>`;
+      return `<button class="category-chip ${active === category ? "active" : ""}" onclick='setCategoryFilter(${toJsString(containerPageKey)}, ${toJsString(category)})'>${escapeHtml(category)}</button>`;
     })
     .join("");
 }
@@ -1754,7 +1754,7 @@ function renderFeaturedGrid(source = allApps) {
         </div>
         <div class="featured-meta">
           <span>${ratingLabel(app)}</span>
-          <span>${formatNum(app.downloads || 0)} downloads</span>
+          <span>${formatNum(app.downloads || 0)} download${Number(app.downloads) === 1 ? "" : "s"}</span>
         </div>
       </a>`;
     })
@@ -1842,7 +1842,7 @@ function renderGamesAppsPages() {
   if (gamesGrid) {
     const games = getPublicApps(allApps).filter(isGameApp).filter((a) => matchesCategory(a, categoryFilter.games));
     const gamesCount = $("gamesCount");
-    if (gamesCount) gamesCount.textContent = games.length ? `${games.length} games available` : "";
+    if (gamesCount) gamesCount.textContent = games.length ? `${games.length} game${games.length === 1 ? "" : "s"} available` : "";
     gamesGrid.innerHTML = games.length
       ? games.map(cardHtmlFor).join("")
       : '<div class="empty-state">No games yet. Admin can add some anytime.</div>';
@@ -1852,7 +1852,7 @@ function renderGamesAppsPages() {
   if (appsPageGrid) {
     const apps = getPublicApps(allApps).filter((app) => !isGameApp(app)).filter((a) => matchesCategory(a, categoryFilter.apps));
     const appsPageCount = $("appsPageCount");
-    if (appsPageCount) appsPageCount.textContent = apps.length ? `${apps.length} apps available` : "";
+    if (appsPageCount) appsPageCount.textContent = apps.length ? `${apps.length} app${apps.length === 1 ? "" : "s"} available` : "";
     appsPageGrid.innerHTML = apps.length
       ? apps.map(cardHtmlFor).join("")
       : '<div class="empty-state">No apps yet. Admin can add some anytime.</div>';

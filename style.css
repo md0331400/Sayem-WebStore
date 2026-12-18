@@ -3375,3 +3375,15 @@ textarea:focus-visible,
 .app-card-meta { display: flex; gap: 6px; font-size: .82rem; color: var(--text-dim); }
 .app-rating { font-size: .85rem; color: #ff8a2a; }
 .app-card-install, .app-desc-snippet { display: none; }
+
+/* Unslop full pass: quiet chrome, orange only where it means action */
+.app-card-art { background: transparent; margin-bottom: 8px; }
+.app-card-art .app-icon-shell { width: 88%; height: 88%; }
+.app-card-glow { opacity: .35; }
+.rating-new { color: var(--text-dim); }
+.section-header { margin-bottom: 12px; }
+.section-title { font-size: 1.25rem; font-weight: 600; }
+.category-chip { padding: 8px 16px; font-weight: 500; }
+.banner-desc { -webkit-line-clamp: 1; }
+.footer-copy { color: var(--text-dim); }
+.header-logo img, .brand-logo { width: 40px; height: 40px; }
