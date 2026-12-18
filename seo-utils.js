@@ -444,7 +444,7 @@ export function appCardHtml(app, path) {
         <span>${ratingLabel}</span>
         <span>${formatCountLabel(app.downloads)} downloads</span>
       </div>
-      <p class="app-desc-snippet">${escapeHtml(desc.slice(0, 110))}${desc.length > 110 ? "…" : ""}</p>
+      <p class="app-desc-snippet">${escapeHtml(desc.slice(0, 48))}${desc.length > 48 ? "…" : ""}</p>
       <span class="app-card-install">${uiIcon("download", "ui-icon install-icon")} Install</span>
       
     </a>`;

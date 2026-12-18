@@ -3314,3 +3314,13 @@ textarea:focus-visible,
   background: linear-gradient(135deg, #ff8a24, #ff5f00);
   box-shadow: 0 8px 20px rgba(255,106,0,.35);
 }
+
+/* Unslop pass: quiet chrome, one rich moment (card artwork) */
+.hero-section { padding: 20px 0 4px; }
+.hero-title { font-size: 1.6rem; letter-spacing: -0.01em; }
+.hero-sub { color: var(--text-dim); margin-top: 4px; }
+.content-section { padding: 16px 0; }
+.section-title { font-size: 1.2rem; }
+.app-card { padding: 16px; gap: 8px; }
+.app-desc-snippet { -webkit-line-clamp: 1; }
+.category-chip { box-shadow: none; }
