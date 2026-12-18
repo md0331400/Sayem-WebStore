@@ -3348,3 +3348,14 @@ textarea:focus-visible,
   }
   .app-card { min-height: 230px; padding: 14px; }
 }
+
+/* Square compact cards: no empty band */
+.app-card {
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+  justify-content: flex-start;
+}
+.app-card-install { margin-top: auto; }
+@media (max-width: 640px) {
+  .app-card { min-height: 0; aspect-ratio: 1 / 1; }
+}
