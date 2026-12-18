@@ -576,6 +576,13 @@ test("escapeHtml/truncateText", () => {
    assertIncludes(c, "HTML/JS/CSS/manifest");
    assertIncludes(c, "githubusercontent.com");
  });
+ test("homepage hides duplicate rails for a small catalog", () => {
+   const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
+   assertIncludes(app, "getPublicApps(source).length <= 4");
+   assertIncludes(app, 'section.classList.toggle("hidden", smallCatalog)');
+   assertIncludes(app, 'section.classList.toggle("hidden", !latest.length || smallCatalog)');
+   assertIncludes(app, 'app${apps.length === 1 ? "" : "s"} available');
+ });
  test("Vercel response hardening headers are present", () => {
    const c = fs.readFileSync(new URL("../vercel.json", import.meta.url), "utf8");
    assertIncludes(c, "X-Permitted-Cross-Domain-Policies");

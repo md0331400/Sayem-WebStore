@@ -1721,7 +1721,18 @@ function renderCategoryFilters(source = allApps) {
 
 function renderFeaturedGrid(source = allApps) {
   const grid = $("featuredGrid");
+  const section = $("featuredSection");
   if (!grid) return;
+
+  // With a tiny catalog the banner, Featured, Latest and All Apps would all
+  // repeat the same apps. Keep only the banner + All Apps until there are
+  // enough apps for the extra rails to add something.
+  const smallCatalog = getPublicApps(source).length <= 4;
+  if (section) section.classList.toggle("hidden", smallCatalog);
+  if (smallCatalog) {
+    grid.innerHTML = "";
+    return;
+  }
 
   const featured = getFeaturedApps(source);
   if (!featured.length) {
@@ -1756,7 +1767,13 @@ function renderLatestGrid(source = allApps) {
   const section = $("latestSection");
   if (!grid || !section) return;
   const latest = getLatestApps(source, 6);
-  section.classList.toggle("hidden", !latest.length);
+  // Same small-catalog rule as Featured: Latest would just repeat All Apps.
+  const smallCatalog = getPublicApps(source).length <= 4;
+  section.classList.toggle("hidden", !latest.length || smallCatalog);
+  if (smallCatalog) {
+    grid.innerHTML = "";
+    return;
+  }
   grid.innerHTML = latest.map(cardHtmlFor).join("");
 }
 
@@ -1791,7 +1808,7 @@ function renderApps(apps) {
     if (count) {
       count.textContent = publicCount
         ? apps.length === publicCount
-          ? `${apps.length} apps available`
+          ? `${apps.length} app${apps.length === 1 ? "" : "s"} available`
           : `Showing ${apps.length} of ${publicCount} apps`
         : "0 apps available";
     }
