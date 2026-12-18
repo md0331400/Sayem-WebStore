@@ -417,32 +417,25 @@ export function renderDescriptionHtml(text) {
   return out.join("");
 }
 
-/** Compact app card used in every grid (real crawlable link). */
+/** Clean list row used in every grid (real crawlable link). */
 export function appCardHtml(app, path) {
   const avg = getAverageRating(app);
   const ratingLabel =
     avg === null ? "New" : `${uiIcon("star", "ui-icon rating-star")} ${avg}`;
-  const desc = String(app.description || "No description available.")
-    .replace(EMOJI_RE, "")
-    .replace(/^#{1,4}\s+.*$/gm, "")
-    .replace(/\*\*/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  const updated = formatDateLabel(app.updatedAt || app.createdAt);
+  const version = app.versionName ? `Version ${app.versionName}` : (app.category || "App");
   return `
-    <a class="app-card" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
-      <div class="app-card-head">
-        ${iconHtml(app, "app-icon-shell", 'width="44" height="44" loading="lazy" decoding="async"')}
-        <div class="app-card-titles">
-          <h3 class="app-name">${escapeHtml(app.name)}</h3>
-          <div class="app-category">${escapeHtml(app.category || "App")}</div>
-        </div>
+    <a class="app-card app-row" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
+      ${iconHtml(app, "app-icon-shell app-row-icon", 'width="64" height="64" loading="lazy" decoding="async"')}
+      <div class="app-row-main">
+        <h3 class="app-name">${escapeHtml(app.name)}</h3>
+        <div class="app-row-sub">${escapeHtml(version)}${app.category ? ` · ${escapeHtml(app.category)}` : ""}</div>
+        ${updated ? `<div class="app-row-date">Update Date: ${escapeHtml(updated)}</div>` : ""}
       </div>
-      <div class="app-rating">
-        <span>${ratingLabel}</span>
-        <span>${formatCountLabel(app.downloads)} downloads</span>
+      <div class="app-row-side">
+        <span class="app-row-rating">${ratingLabel}</span>
+        <span class="app-row-downloads">${formatCountLabel(app.downloads)} downloads</span>
       </div>
-      <p class="app-desc-snippet">${escapeHtml(desc.slice(0, 110))}${desc.length > 110 ? "…" : ""}</p>
-      
     </a>`;
 }
 
