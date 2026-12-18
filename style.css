@@ -3421,3 +3421,17 @@ textarea:focus-visible,
       linear-gradient(100deg, transparent 25%, rgba(255,120,30,.14) 100%);
   }
 }
+
+/* Banner light v2: light colour, visibly spreading */
+.feature-banner { background: #14100d; }
+.banner-slide::before {
+  background: radial-gradient(circle at 86% 50%, rgba(255,170,80,.5) 0%, rgba(255,150,60,.22) 35%, rgba(255,140,50,.06) 62%, transparent 78%);
+  background-repeat: no-repeat;
+  background-position: 86% 50%;
+  animation: bannerSpread 2.8s ease-in-out infinite alternate;
+}
+@keyframes bannerSpread {
+  from { background-size: 55% 160%; opacity: .65; }
+  to { background-size: 165% 320%; opacity: 1; }
+}
+.banner-icon-shell { box-shadow: 0 0 30px rgba(255,160,70,.5), 0 0 80px rgba(255,150,60,.35); }
