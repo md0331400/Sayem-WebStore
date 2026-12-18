@@ -422,31 +422,19 @@ export function appCardHtml(app, path) {
   const avg = getAverageRating(app);
   const ratingLabel =
     avg === null ? "New" : `${uiIcon("star", "ui-icon rating-star")} ${avg}`;
-  const desc = String(app.description || "No description available.")
-    .replace(EMOJI_RE, "")
-    .replace(/^#{1,4}\s+.*$/gm, "")
-    .replace(/\*\*/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
   const bg = isSafeAssetUrl(app.backgroundImageUrl) ? app.backgroundImageUrl : "";
+  const version = app.versionName ? `v${escapeHtml(app.versionName)}` : "";
   return `
     <a class="app-card${bg ? " has-bg" : ""}" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
       ${bg ? `<img class="app-card-bg" src="${escapeHtml(bg)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
       <span class="app-card-glow" aria-hidden="true"></span>
-      <div class="app-card-head">
-        ${iconHtml(app, "app-icon-shell", 'width="44" height="44" loading="lazy" decoding="async"')}
-        <div class="app-card-titles">
-          <h3 class="app-name">${escapeHtml(app.name)}</h3>
-          <div class="app-category">${escapeHtml(app.category || "App")}</div>
-        </div>
+      <div class="app-card-art">
+        ${iconHtml(app, "app-icon-shell", 'width="88" height="88" loading="lazy" decoding="async"')}
       </div>
-      <div class="app-rating">
-        <span>${ratingLabel}</span>
-        <span>${formatCountLabel(app.downloads)} downloads</span>
-      </div>
-      <p class="app-desc-snippet">${escapeHtml(desc.slice(0, 48))}${desc.length > 48 ? "…" : ""}</p>
-      <span class="app-card-install">${uiIcon("download", "ui-icon install-icon")} Install</span>
-      
+      <h3 class="app-name">${escapeHtml(app.name)}</h3>
+      <div class="app-category">${escapeHtml(app.category || "App")}</div>
+      <div class="app-card-meta">${version ? `<span>${version}</span><span aria-hidden="true">•</span>` : ""}<span>${formatCountLabel(app.downloads)} download${Number(app.downloads) === 1 ? "" : "s"}</span></div>
+      <div class="app-rating"><span>${ratingLabel}</span></div>
     </a>`;
 }
 
