@@ -37,13 +37,16 @@
   p { color: #5f6368; font-size: .92rem; line-height: 1.6; margin-bottom: 20px; }
   .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   a.btn {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     padding: 10px 18px;
     border-radius: 12px;
     font-size: .88rem;
     font-weight: 700;
     text-decoration: none;
   }
+  .btn-icon { width: 17px; height: 17px; }
   a.primary { background: linear-gradient(120deg, #ff8a24, #ffb347); color: #1b1d22; }
   a.ghost { background: #f1f3f5; color: #1b1d22; border: 1px solid #e5e7ec; }
   @media (prefers-color-scheme: dark) {
@@ -61,9 +64,9 @@
     <h1>Page not found</h1>
     <p>The page you are looking for does not exist on Sayem WebStore. Explore the catalog — apps and games download free, no login needed.</p>
     <div class="actions">
-      <a class="btn primary" href="/">🏠 Home</a>
-      <a class="btn ghost" href="/apps">📱 Apps</a>
-      <a class="btn ghost" href="/games">🎮 Games</a>
+      <a class="btn primary" href="/"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></svg> Home</a>
+      <a class="btn ghost" href="/apps"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg> Apps</a>
+      <a class="btn ghost" href="/games"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h4M8 10v4"/><path d="M15 13h.01M18 11h.01"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 4.5A3 3 0 0 0 7.6 17l1.7-1.7h5.4L16.4 17a3 3 0 0 0 4.6-1.9l.9-4.5A4.7 4.7 0 0 0 17.3 5Z"/></svg> Games</a>
     </div>
   </main>
 </body>

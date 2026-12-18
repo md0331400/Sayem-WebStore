@@ -139,7 +139,7 @@ const SIMPLE_404 = `<!DOCTYPE html>
 <meta name="robots" content="noindex, follow">
 <title>404 — Not Found | Sayem WebStore</title></head>
 <body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 20px;">
-<h1>😕 Not found</h1>
+<h1>Not found</h1>
 <p>That page does not exist on Sayem WebStore.</p>
 <p><a href="https://sayemwebstore.vercel.app/apps">Browse Apps</a> · <a href="https://sayemwebstore.vercel.app/games">Browse Games</a> · <a href="https://sayemwebstore.vercel.app/">Home</a></p>
 </body></html>`;
@@ -211,7 +211,7 @@ module.exports = async function handler(req, res) {
   // No usable shell AND no catalog → nothing safe to render.
   if (!shellHtml && !apps) {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.status(500).send(SIMPLE_404.replace("<title>404 — Not Found | Sayem WebStore</title>", "<title>Temporarily unavailable | Sayem WebStore</title>").replace("😕 Not found", "😕 Temporarily unavailable"));
+    res.status(500).send(SIMPLE_404.replace("<title>404 — Not Found | Sayem WebStore</title>", "<title>Temporarily unavailable | Sayem WebStore</title>").replace("Not found", "Temporarily unavailable"));
     return;
   }
 

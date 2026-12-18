@@ -22,6 +22,7 @@ import {
   formatCountLabel,
   homeJsonLd,
   appJsonLd,
+  uiIcon,
 } from "./seo-utils.js";
 import { initAttribution, getSignupAcquisition, getSuggestedSignupOption } from "./attribution.js";
 
@@ -1509,16 +1510,16 @@ function getCardIconHtml(app, shellClass = "app-icon-shell", extraAttrs = "") {
     return `
       <div class="${shellClass}">
         <img src="${escapeHtml(app.imageUrl)}" alt="${escapeHtml(app.name || "App")} icon" ${extraAttrs} onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';">
-        <span style="display:none">${escapeHtml(app.icon || "📱")}</span>
+        <span class="app-icon-fallback" style="display:none">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>
       </div>
     `;
   }
-  return `<div class="${shellClass}"><span>${escapeHtml(app.icon || "📱")}</span></div>`;
+  return `<div class="${shellClass}"><span class="app-icon-fallback">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span></div>`;
 }
 
 function ratingLabel(app) {
   const avg = getAverageRating(app);
-  return avg === null ? "New" : `★ ${avg}`;
+  return avg === null ? "New" : `${uiIcon("star", "ui-icon rating-star")} ${avg}`;
 }
 
 function getFeaturedApps(source = allApps) {
@@ -1665,14 +1666,14 @@ function renderHeroBanner(source = allApps) {
           <span>${formatNum(app.downloads || 0)} downloads</span>
           <span>${escapeHtml(app.category || "App")}</span>
         </div>
-        <p class="banner-desc">${escapeHtml((app.description || "Discover and download this app now.").slice(0, 150))}</p>
+        <p class="banner-desc">${escapeHtml(String(app.description || "Discover and download this app now.").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/^#{1,4}\s+.*$/gm, "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim().slice(0, 150))}</p>
         <a class="btn btn-ghost btn-sm" href="${escapeHtml(path)}" data-nav>Details</a>
       </div>
       <div class="banner-side">
         <div class="banner-icon-shell">
           ${app.imageUrl && app.imageUrl.startsWith("http")
-            ? `<img src="${escapeHtml(app.imageUrl)}" alt="${escapeHtml(app.name)} icon" width="64" height="64" loading="lazy" decoding="async" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"><span style="display:none">${escapeHtml(app.icon || "📱")}</span>`
-            : `<span>${escapeHtml(app.icon || "📱")}</span>`}
+            ? `<img src="${escapeHtml(app.imageUrl)}" alt="${escapeHtml(app.name)} icon" width="64" height="64" loading="lazy" decoding="async" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"><span class="app-icon-fallback" style="display:none">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>`
+            : `<span class="app-icon-fallback">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>`}
         </div>
         ${hasLink
           ? `<a class="btn btn-primary" href="${escapeHtml(app.link)}" data-download-key="${escapeHtml(String(app.key))}" data-download-url="${escapeHtml(app.link)}">Download</a>`
@@ -2006,7 +2007,7 @@ function openScreenshot(url) {
   if (!isSafeAssetUrl(url)) return;
   const lb = document.createElement("div");
   lb.className = "screenshot-lightbox";
-  lb.innerHTML = `<button class="screenshot-lightbox-close" aria-label="Close screenshot" onclick="this.parentElement.remove()">✕</button><img src="${escapeHtml(url)}" alt="Enlarged screenshot">`;
+  lb.innerHTML = `<button class="screenshot-lightbox-close" aria-label="Close screenshot" onclick="this.parentElement.remove()">${uiIcon("close")}</button><img src="${escapeHtml(url)}" alt="Enlarged screenshot">`;
   lb.onclick = (e) => {
     if (e.target === lb) lb.remove();
   };

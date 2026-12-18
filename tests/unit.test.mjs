@@ -15,6 +15,7 @@ import {
   buildAppViewModel,
   renderAppDetailInner,
   renderNotFoundInner,
+  renderDescriptionHtml,
   appCardHtml,
   buildSitemapXml,
   homeJsonLd,
@@ -511,6 +512,24 @@ test("isSafeDownloadUrl: http(s) only, no script/data URLs", () => {
   assert(!isSafeDownloadUrl(""));
   assert(!isSafeDownloadUrl(null));
   assert(!isSafeDownloadUrl("https://x.y/" + "a".repeat(3000)));
+});
+test("description markdown renders clean: no raw #, ** or emoji", () => {
+  const html = renderDescriptionHtml("# Kotha Bolbo\n\nChat with **friends**.\n\n### ✨ Key Features\n- 💬 Real-time messaging\n- 🎤 Voice messages");
+  assertIncludes(html, "<strong>friends</strong>");
+  assertIncludes(html, "desc-feature-list");
+  assertIncludes(html, "Real-time messaging");
+  assertNotIncludes(html, "**");
+  assertNotIncludes(html, "# Kotha");
+  assert(!/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(html), "no emoji in rendered description");
+});
+test("detail + not-found renderers use SVG icons, never emoji", () => {
+  const calc = apps.find((a) => a.key === "-Test0001keyAAA");
+  const html = renderAppDetailInner(buildAppViewModel(calc, { allApps: apps, slugIndex: index }));
+  assertIncludes(html, "btn-download");
+  assertIncludes(html, "<svg");
+  assert(!/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u.test(html), "no emoji in detail html");
+  const nf = renderNotFoundInner("App");
+  assert(!/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u.test(nf), "no emoji in not-found html");
 });
 test("not-found view links Home / Apps / Games", () => {
   const html = renderNotFoundInner("App");

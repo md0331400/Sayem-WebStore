@@ -304,23 +304,119 @@ export function buildAppViewModel(app, opts = {}) {
 
 // ---------- shared HTML renderers ----------
 
+// One consistent SVG line-icon set for the whole customer site. Emoji are
+// never used as UI icons: they render differently on every device and clash
+// with the dark/light themes.
+const UI_ICON_PATHS = {
+  download: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  shield: '<path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  key: '<circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3"/><path d="m16 7 3 3"/>',
+  flag: '<path d="M4 22V4a1 1 0 0 1 1-1h13l-2.5 4L18 11H5"/>',
+  smartphone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/>',
+  gamepad:
+    '<path d="M6 12h4M8 10v4"/><path d="M15 13h.01M18 11h.01"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 4.5A3 3 0 0 0 7.6 17l1.7-1.7h5.4L16.4 17a3 3 0 0 0 4.6-1.9l.9-4.5A4.7 4.7 0 0 0 17.3 5Z"/>',
+  home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/>',
+  compass: '<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  close: '<path d="M18 6 6 18M6 6l12 12"/>',
+  bag: '<path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7 5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/>',
+};
+
+export function uiIcon(name, className = "ui-icon") {
+  const paths = UI_ICON_PATHS[name] || UI_ICON_PATHS.info;
+  return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
 function iconHtml(app, shellClass, extraAttrs = "") {
   const name = escapeHtml(app.name || "App");
+  const fallback = `<span class="app-icon-fallback">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>`;
   if (isSafeAssetUrl(app.imageUrl)) {
     return `
       <div class="${shellClass}">
         <img src="${escapeHtml(app.imageUrl)}" alt="${name} icon" width="64" height="64" ${extraAttrs} onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';">
-        <span style="display:none">${escapeHtml(app.icon || "📱")}</span>
+        <span class="app-icon-fallback" style="display:none">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>
       </div>`;
   }
-  return `<div class="${shellClass}"><span>${escapeHtml(app.icon || "📱")}</span></div>`;
+  return `<div class="${shellClass}">${fallback}</div>`;
+}
+
+// Descriptions are stored as Markdown with emoji. Rendering them raw showed
+// "#", "**" and emoji as plain text, which looked broken. This small safe
+// renderer escapes everything first, then turns headings, bold and bullet
+// lists into clean markup with SVG check icons instead of emoji.
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
+
+function cleanInline(text) {
+  return escapeHtml(String(text || "").replace(EMOJI_RE, "").replace(/\s+/g, " ").trim()).replace(
+    /\*\*([^*]+)\*\*/g,
+    "<strong>$1</strong>"
+  );
+}
+
+export function renderDescriptionHtml(text) {
+  const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  let list = null;
+  let firstHeading = true;
+  const flushList = () => {
+    if (list && list.length) {
+      out.push(
+        `<ul class="desc-feature-list">${list
+          .map((item) => `<li>${uiIcon("check", "ui-icon desc-check")}<span>${item}</span></li>`)
+          .join("")}</ul>`
+      );
+    }
+    list = null;
+  };
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList();
+      continue;
+    }
+    const heading = line.match(/^(#{1,4})\s+(.+)$/);
+    if (heading) {
+      flushList();
+      // The leading H1 repeats the app name already shown in the hero.
+      if (firstHeading && heading[1].length === 1) {
+        firstHeading = false;
+        continue;
+      }
+      firstHeading = false;
+      out.push(`<h3 class="desc-heading">${cleanInline(heading[2])}</h3>`);
+      continue;
+    }
+    firstHeading = false;
+    const bullet = line.match(/^[-*•]\s+(.+)$/);
+    if (bullet) {
+      if (!list) list = [];
+      const item = cleanInline(bullet[1]);
+      if (item) list.push(item);
+      continue;
+    }
+    flushList();
+    const para = cleanInline(line);
+    if (para) out.push(`<p>${para}</p>`);
+  }
+  flushList();
+  return out.join("");
 }
 
 /** Compact app card used in every grid (real crawlable link). */
 export function appCardHtml(app, path) {
   const avg = getAverageRating(app);
-  const ratingLabel = avg === null ? "New" : `★ ${avg}`;
-  const desc = String(app.description || "No description available.");
+  const ratingLabel =
+    avg === null ? "New" : `${uiIcon("star", "ui-icon rating-star")} ${avg}`;
+  const desc = String(app.description || "No description available.")
+    .replace(EMOJI_RE, "")
+    .replace(/^#{1,4}\s+.*$/gm, "")
+    .replace(/\*\*/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
   return `
     <a class="app-card" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
       <div class="app-card-head">
@@ -348,7 +444,9 @@ export function formatCountLabel(n) {
 
 function starsHtml(rating) {
   const r = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
-  return `${"★".repeat(r)}${"☆".repeat(5 - r)}`;
+  return Array.from({ length: 5 }, (_, i) =>
+    uiIcon("star", `ui-icon review-star${i < r ? " is-filled" : ""}`)
+  ).join("");
 }
 
 /**
@@ -374,40 +472,45 @@ export function renderAppDetailInner(vm) {
       </ol>
     </nav>`;
 
-
-  const ratingStat = vm.avgRating === null ? "New" : `★ ${vm.avgRating}`;
+  const ratingStat =
+    vm.avgRating === null
+      ? "New"
+      : `${uiIcon("star", "ui-icon rating-star")} ${vm.avgRating}`;
 
   const infoHtml = vm.infoRows.length
     ? `
-    <dl class="app-info-table">
-      ${vm.infoRows.map((row) => `<div class="app-info-row"><dt>${escapeHtml(row.label)}</dt><dd>${escapeHtml(row.value)}</dd></div>`).join("")}
-    </dl>`
+    <section class="detail-section">
+      <h2 class="section-block-title">${uiIcon("info")} App information</h2>
+      <dl class="app-info-table">
+        ${vm.infoRows.map((row) => `<div class="app-info-row"><dt>${escapeHtml(row.label)}</dt><dd>${escapeHtml(row.value)}</dd></div>`).join("")}
+      </dl>
+    </section>`
     : "";
 
   const screenshotsHtml = vm.screenshots.length
     ? `
-    <div class="screenshots-section">
-      <h2 class="screenshots-label">${escapeHtml(app.name || "App")} screenshots</h2>
+    <section class="detail-section screenshots-section">
+      <h2 class="section-block-title">${uiIcon("image")} Screenshots</h2>
       <div class="screenshots-scroll">
         ${vm.screenshots
           .map(
             (url, i) =>
-              `<img src="${escapeHtml(url)}" class="screenshot-thumb" width="100" height="175" loading="${i < 2 ? "eager" : "lazy"}" decoding="async" alt="${name} — screenshot ${i + 1}" onclick='openScreenshot(${JSON.stringify(String(url))})' onerror="this.style.display='none'">`
+              `<img src="${escapeHtml(url)}" class="screenshot-thumb" width="140" height="248" loading="${i < 2 ? "eager" : "lazy"}" decoding="async" alt="${name} — screenshot ${i + 1}" onclick='openScreenshot(${JSON.stringify(String(url))})' onerror="this.style.display='none'">`
           )
           .join("")}
       </div>
-    </div>`
+    </section>`
     : "";
 
   const reviewFormHtml = vm.isLoggedIn
     ? `
-    <div class="rating-section">
-      <h2 class="section-block-title">Rate this ${escapeHtml(vm.typeLabel)}</h2>
+    <section class="detail-section rating-section">
+      <h2 class="section-block-title">${uiIcon("star")} Rate this ${escapeHtml(vm.typeLabel)}</h2>
       <div class="stars" role="radiogroup" aria-label="Select a star rating">
         ${[1, 2, 3, 4, 5]
           .map(
             (v) =>
-              `<button type="button" class="star ${(vm.userReview && Number(vm.userReview.rating) >= v) || (!vm.userReview && false) ? "active" : ""}" aria-label="${v} star${v > 1 ? "s" : ""}" onclick='setRating(${v})'>★</button>`
+              `<button type="button" class="star ${(vm.userReview && Number(vm.userReview.rating) >= v) || (!vm.userReview && false) ? "active" : ""}" aria-label="${v} star${v > 1 ? "s" : ""}" onclick='setRating(${v})'>${uiIcon("star", "ui-icon star-svg")}</button>`
           )
           .join("")}
       </div>
@@ -417,50 +520,61 @@ export function renderAppDetailInner(vm) {
           vm.userReview ? escapeHtml(vm.userReview.comment || "") : ""
         }</textarea>
       </div>
-      <button class="btn btn-outline btn-sm" onclick='submitReview(${JSON.stringify(String(app.name || "App"))})'>📝 Submit Review</button>
-    </div>`
+      <button class="btn btn-outline btn-sm" onclick='submitReview(${JSON.stringify(String(app.name || "App"))})'>${uiIcon("message")} Submit Review</button>
+    </section>`
     : `
-    <div class="rating-section">
-      <h2 class="section-block-title">Rate this ${escapeHtml(vm.typeLabel)}</h2>
+    <section class="detail-section rating-section">
+      <h2 class="section-block-title">${uiIcon("star")} Rate this ${escapeHtml(vm.typeLabel)}</h2>
       <div class="login-gate-card">
-        <p>⭐ Downloads are open to everyone — <strong>no login needed</strong>. To rate or review ${name}, please log in or create a free account.</p>
+        <p>Downloads are open to everyone — <strong>no login needed</strong>. To rate or review ${name}, please log in or create a free account.</p>
         <div class="login-gate-actions">
-          <a class="btn btn-primary btn-sm" href="/login" data-auth-nav>🔑 Login / Sign Up</a>
+          <a class="btn btn-primary btn-sm" href="/login" data-auth-nav>${uiIcon("key")} Login / Sign Up</a>
           <span class="login-gate-hint">Reviews keep the store honest — yours helps others decide.</span>
         </div>
       </div>
-    </div>`;
+    </section>`;
 
   const reviewsHtml = vm.reviews.length
     ? vm.reviews
         .map(
           (r) => `
         <div class="review-item">
-          <div class="review-user">${escapeHtml(r.username || "Anonymous")}</div>
-          <div class="review-rating" aria-label="${Number(r.rating) || 0} out of 5 stars">${starsHtml(r.rating)}</div>
+          <div class="review-head">
+            <span class="review-avatar" aria-hidden="true">${escapeHtml(String(r.username || "A").trim().charAt(0).toUpperCase() || "A")}</span>
+            <div>
+              <div class="review-user">${escapeHtml(r.username || "Anonymous")}</div>
+              <div class="review-rating" aria-label="${Number(r.rating) || 0} out of 5 stars">${starsHtml(r.rating)}</div>
+            </div>
+            <div class="review-date">${escapeHtml(formatDateLabel(r.date) || "")}</div>
+          </div>
           <div class="review-text">${escapeHtml(r.comment || "")}</div>
-          <div class="review-date">${escapeHtml(formatDateLabel(r.date) || "")}</div>
         </div>`
         )
         .join("")
-    : `<div class="empty-state" style="min-height:auto">No reviews yet. Be the first to review!</div>`;
+    : `<div class="empty-state detail-empty">${uiIcon("message", "ui-icon detail-empty-icon")}<p>No reviews yet. Be the first to review!</p></div>`;
 
   const relatedHtml = vm.related.length
     ? `
-    <div class="related-section">
+    <section class="detail-section related-section">
       <h2 class="section-block-title">Related ${escapeHtml(vm.listLabel)}</h2>
       <div class="apps-grid">
         ${vm.related.map((r) => appCardHtml(r.app, r.path)).join("")}
       </div>
-    </div>`
+    </section>`
     : "";
 
   // Direct hand-off anchor: same-tab navigation to the stored direct URL
   // (GitHub Raw APK). No target="_blank", no proxy, no inline JS — the click
   // is handled by one delegated listener keyed on data-download-key.
   const downloadHtml = hasLink
-    ? `<a class="btn btn-primary" href="${escapeHtml(app.link)}" data-download-key="${escapeHtml(String(app.key))}" data-download-url="${escapeHtml(app.link)}">⬇️ Download Now</a>`
-    : `<button class="btn btn-primary" disabled title="Download link not available yet">⬇️ Download unavailable</button>`;
+    ? `<a class="btn btn-primary btn-download" href="${escapeHtml(app.link)}" data-download-key="${escapeHtml(String(app.key))}" data-download-url="${escapeHtml(app.link)}">${uiIcon("download")} Download Now</a>`
+    : `<button class="btn btn-primary btn-download" disabled title="Download link not available yet">${uiIcon("download")} Download unavailable</button>`;
+
+  const descriptionHtml = renderDescriptionHtml(app.description || "") ||
+    "<p>No description available.</p>";
+  const changelogHtml = app.changelog
+    ? `<section class="detail-section changelog-block"><h2 class="section-block-title">${uiIcon("info")} What’s New</h2><div class="app-desc">${renderDescriptionHtml(app.changelog)}</div></section>`
+    : "";
 
   return `
     ${breadcrumbHtml}
@@ -468,37 +582,45 @@ export function renderAppDetailInner(vm) {
       <div class="app-detail-hero">
         ${iconHtml(app, "detail-icon-shell")}
         <div class="app-detail-heading">
-          <span class="chip">${escapeHtml(vm.category)}</span>
+          <div class="detail-chip-row">
+            <span class="chip">${escapeHtml(vm.category)}</span>
+            <span class="chip chip-free">Free</span>
+          </div>
           <h1 class="app-detail-name">${name}</h1>
+          ${app.developerName ? `<p class="app-detail-developer">by ${escapeHtml(app.developerName)}</p>` : ""}
           <p class="app-detail-subline">Free ${escapeHtml(vm.typeLabel.toLowerCase())} download — browse, review and install without an account.</p>
+        </div>
+        <div class="detail-hero-main">
           <div class="app-stats">
             <div class="app-stat"><span class="app-stat-value">${ratingStat}</span><span class="app-stat-label">Average Rating</span></div>
-            <div class="app-stat"><span class="app-stat-value">${formatCountLabel(vm.downloads)}</span><span class="app-stat-label">Downloads</span></div>
-            <div class="app-stat"><span class="app-stat-value">${vm.reviewCount}</span><span class="app-stat-label">Reviews</span></div>
+            <div class="app-stat"><span class="app-stat-value">${uiIcon("download", "ui-icon stat-icon")} ${formatCountLabel(vm.downloads)}</span><span class="app-stat-label">Downloads</span></div>
+            <div class="app-stat"><span class="app-stat-value">${uiIcon("message", "ui-icon stat-icon")} ${vm.reviewCount}</span><span class="app-stat-label">Reviews</span></div>
           </div>
+          <div class="detail-actions">
+            ${downloadHtml}
+            <button class="btn btn-ghost" onclick="openReport()">${uiIcon("flag")} Need help?</button>
+          </div>
+          <p class="detail-note">${uiIcon("shield", "ui-icon detail-note-icon")} No login needed to download. Login is only required to submit reviews, ratings and reports.</p>
         </div>
       </div>
 
+      ${screenshotsHtml}
+
+      <section class="detail-section">
+        <h2 class="section-block-title">About this ${escapeHtml(vm.typeLabel.toLowerCase())}</h2>
+        <div class="app-desc">${descriptionHtml}</div>
+      </section>
+
+      ${changelogHtml}
 
       ${infoHtml}
 
-      <div class="app-desc">${escapeHtml(app.description || "No description available.")}</div>
-      ${app.changelog ? `<section class="changelog-block"><h2 class="section-block-title">What’s New</h2><div class="app-desc">${escapeHtml(app.changelog)}</div></section>` : ""}
-
-      <div class="detail-actions">
-        ${downloadHtml}
-        <button class="btn btn-ghost" onclick="openReport()">Need help?</button>
-      </div>
-      <p class="detail-note">✅ No login needed to download. Login is only required to submit reviews, ratings and reports.</p>
-
-      ${screenshotsHtml}
-
       ${reviewFormHtml}
 
-      <div class="reviews-block">
-        <h2 class="section-block-title">User Reviews (${vm.reviewCount})</h2>
+      <section class="detail-section reviews-block">
+        <h2 class="section-block-title">${uiIcon("message")} User Reviews (${vm.reviewCount})</h2>
         <div class="reviews-list">${reviewsHtml}</div>
-      </div>
+      </section>
 
       ${relatedHtml}
 
@@ -510,12 +632,13 @@ export function renderAppDetailInner(vm) {
 export function renderNotFoundInner(typeLabel = "App") {
   return `
     <div class="not-found-block empty-state">
-      <h1 class="not-found-title">😕 ${escapeHtml(typeLabel)} not found</h1>
+      <div class="not-found-icon">${uiIcon("compass", "ui-icon not-found-svg")}</div>
+      <h1 class="not-found-title">${escapeHtml(typeLabel)} not found</h1>
       <p>The ${escapeHtml(typeLabel.toLowerCase())} you are looking for does not exist (or was removed). Nothing to index here.</p>
       <div class="not-found-actions">
-        <a class="btn btn-primary" href="/apps" data-nav>📱 Browse Apps</a>
-        <a class="btn btn-ghost" href="/games" data-nav>🎮 Browse Games</a>
-        <a class="btn btn-ghost" href="/" data-nav>🏠 Home</a>
+        <a class="btn btn-primary" href="/apps" data-nav>${uiIcon("smartphone")} Browse Apps</a>
+        <a class="btn btn-ghost" href="/games" data-nav>${uiIcon("gamepad")} Browse Games</a>
+        <a class="btn btn-ghost" href="/" data-nav>${uiIcon("home")} Home</a>
       </div>
     </div>`;
 }
