@@ -417,26 +417,35 @@ export function renderDescriptionHtml(text) {
   return out.join("");
 }
 
-/** Clean list row used in every grid (real crawlable link). */
+/** Premium store card: artwork, icon, tagline, rating and Install. */
 export function appCardHtml(app, path) {
   const avg = getAverageRating(app);
   const ratingLabel =
     avg === null ? "New" : `${uiIcon("star", "ui-icon rating-star")} ${avg}`;
-  const updated = formatDateLabel(app.updatedAt || app.createdAt);
-  const version = app.versionName ? `Version ${app.versionName}` : (app.category || "App");
+  const tagline = truncateText(cleanDescriptionText(app.description) || app.category || "Free app download", 42);
+  const seed = String(app.name || app.category || "app").split("").reduce((n, c) => n + c.charCodeAt(0), 0);
+  const hue = seed % 360;
+  const shot = Array.isArray(app.screenshots) ? app.screenshots.find((u) => isSafeAssetUrl(u)) : "";
+  const badge = app.featured ? "Featured" : avg === null ? "New" : "";
+  const install = isSafeDownloadUrl(app.link)
+    ? `<a class="store-install" href="${escapeHtml(app.link)}" data-download-key="${escapeHtml(String(app.key))}" data-download-url="${escapeHtml(app.link)}">${uiIcon("download", "ui-icon install-icon")} Install</a>`
+    : `<a class="store-install" href="${escapeHtml(path)}" data-nav>${uiIcon("download", "ui-icon install-icon")} Install</a>`;
   return `
-    <a class="app-card app-row" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
-      ${iconHtml(app, "app-icon-shell app-row-icon", 'width="64" height="64" loading="lazy" decoding="async"')}
-      <div class="app-row-main">
+    <article class="app-card store-card" style="--card-hue:${hue}">
+      ${shot ? `<img class="store-card-art" src="${escapeHtml(shot)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+      <div class="store-card-shade"></div>
+      ${badge ? `<span class="store-badge">${badge}</span>` : ""}
+      <a class="store-card-main" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
+        ${iconHtml(app, "app-icon-shell store-card-icon", 'width="72" height="72" loading="lazy" decoding="async"')}
         <h3 class="app-name">${escapeHtml(app.name)}</h3>
-        <div class="app-row-sub">${escapeHtml(version)}${app.category ? ` · ${escapeHtml(app.category)}` : ""}</div>
-        ${updated ? `<div class="app-row-date">Update Date: ${escapeHtml(updated)}</div>` : ""}
+        <p class="store-tagline">${escapeHtml(tagline)}</p>
+      </a>
+      <div class="store-card-foot">
+        <span class="store-rating">${ratingLabel}</span>
+        <span class="store-downloads">${uiIcon("download", "ui-icon stat-icon")} ${formatCountLabel(app.downloads)}${Number(app.downloads) >= 1000 ? "+" : ""}</span>
+        ${install}
       </div>
-      <div class="app-row-side">
-        <span class="app-row-rating">${ratingLabel}</span>
-        <span class="app-row-downloads">${formatCountLabel(app.downloads)} downloads</span>
-      </div>
-    </a>`;
+    </article>`;
 }
 
 export function formatCountLabel(n) {

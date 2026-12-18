@@ -540,7 +540,7 @@ test("not-found view links Home / Apps / Games", () => {
 test("card html: crawlable anchor + lazy icon + honest rating label", () => {
   const legacy = apps.find((a) => a.key === "-Test0003keyCCC");
   const html = appCardHtml(legacy, "/app/cloudkeep-notebook");
-  assertIncludes(html, '<a class="app-card app-row" href="/app/cloudkeep-notebook"');
+  assertIncludes(html, 'href="/app/cloudkeep-notebook"');
   assertIncludes(html, 'loading="lazy"');
   assertIncludes(html, ">New<");
 });
