@@ -428,8 +428,11 @@ export function appCardHtml(app, path) {
     .replace(/\*\*/g, "")
     .replace(/\s+/g, " ")
     .trim();
+  const bg = isSafeAssetUrl(app.backgroundImageUrl) ? app.backgroundImageUrl : "";
   return `
-    <a class="app-card" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
+    <a class="app-card${bg ? " has-bg" : ""}" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
+      ${bg ? `<img class="app-card-bg" src="${escapeHtml(bg)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+      <span class="app-card-glow" aria-hidden="true"></span>
       <div class="app-card-head">
         ${iconHtml(app, "app-icon-shell", 'width="44" height="44" loading="lazy" decoding="async"')}
         <div class="app-card-titles">
@@ -442,6 +445,7 @@ export function appCardHtml(app, path) {
         <span>${formatCountLabel(app.downloads)} downloads</span>
       </div>
       <p class="app-desc-snippet">${escapeHtml(desc.slice(0, 110))}${desc.length > 110 ? "…" : ""}</p>
+      <span class="app-card-install">${uiIcon("download", "ui-icon install-icon")} Install</span>
       
     </a>`;
 }

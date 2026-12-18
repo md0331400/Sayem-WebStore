@@ -3286,3 +3286,31 @@ textarea:focus-visible,
   }
   .banner-copy .btn-ghost { display: none; }
 }
+
+/* Home card artwork: background image URL, orange brand glow fallback */
+.app-card { isolation: isolate; min-height: 190px; }
+.app-card-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; z-index: -2;
+}
+.app-card-glow {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(255,138,36,.38), transparent 55%),
+    linear-gradient(180deg, transparent 30%, rgba(0,0,0,.08));
+}
+.app-card.has-bg { color: #fff; border-color: rgba(255,255,255,.18); }
+.app-card.has-bg .app-category,
+.app-card.has-bg .app-rating,
+.app-card.has-bg .app-desc-snippet { color: rgba(255,255,255,.88); }
+.app-card.has-bg .app-card-glow {
+  background:
+    radial-gradient(circle at 18% 0%, rgba(255,138,36,.28), transparent 55%),
+    linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.68) 82%);
+}
+.app-card-install {
+  align-self: flex-end; display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 999px; color: #fff; font-weight: 800;
+  background: linear-gradient(135deg, #ff8a24, #ff5f00);
+  box-shadow: 0 8px 20px rgba(255,106,0,.35);
+}
