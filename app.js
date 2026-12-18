@@ -1660,7 +1660,6 @@ function renderHeroBanner(source = allApps) {
     return `
     <div class="banner-slide ${i === 0 ? "active" : ""}">
       <div class="banner-copy">
-        <span class="banner-badge">Featured App</span>
         <h2 class="banner-title">${escapeHtml(app.name)}</h2>
         <div class="banner-meta">
           <span>${ratingLabel(app)}</span>
@@ -1677,8 +1676,8 @@ function renderHeroBanner(source = allApps) {
             : `<span class="app-icon-fallback">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>`}
         </div>
         ${hasLink
-          ? `<a class="btn btn-primary" href="${escapeHtml(app.link)}" data-download-key="${escapeHtml(String(app.key))}" data-download-url="${escapeHtml(app.link)}">Download</a>`
-          : `<button class="btn btn-primary" disabled>Download</button>`}
+          ? `<a class="btn btn-primary" href="${escapeHtml(app.link)}" data-download-key="${escapeHtml(String(app.key))}" data-download-url="${escapeHtml(app.link)}">Install</a>`
+          : `<button class="btn btn-primary" disabled>Install</button>`}
       </div>
     </div>`;
   };
