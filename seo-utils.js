@@ -432,9 +432,6 @@ export function appCardHtml(app, path) {
         ${iconHtml(app, "app-icon-shell", 'width="88" height="88" loading="lazy" decoding="async"')}
       </div>
       <h3 class="app-name">${escapeHtml(app.name)}</h3>
-      <div class="app-category">${escapeHtml(app.category || "App")}</div>
-      <div class="app-card-meta">${version ? `<span>${version}</span><span aria-hidden="true">•</span>` : ""}<span>${formatCountLabel(app.downloads)} download${Number(app.downloads) === 1 ? "" : "s"}</span></div>
-      <div class="app-rating"><span>${ratingLabel}</span></div>
     </a>`;
 }
 
