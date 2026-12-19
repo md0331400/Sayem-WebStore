@@ -537,12 +537,13 @@ test("not-found view links Home / Apps / Games", () => {
   assertIncludes(html, 'href="/games"');
   assertIncludes(html, 'href="/"');
 });
-test("card html: crawlable anchor + lazy icon + honest rating label", () => {
+test("card html: crawlable anchor + lazy icon + name only", () => {
   const legacy = apps.find((a) => a.key === "-Test0003keyCCC");
   const html = appCardHtml(legacy, "/app/cloudkeep-notebook");
   assertIncludes(html, '<a class="app-card" href="/app/cloudkeep-notebook"');
   assertIncludes(html, 'loading="lazy"');
-  assertIncludes(html, ">New<");
+  assertIncludes(html, "CloudKeep");
+  assertNotIncludes(html, "app-card-meta");
 });
 test("escapeHtml/truncateText", () => {
   assertEq(escapeHtml(`<b>"x"</b>`), "&lt;b&gt;&quot;x&quot;&lt;/b&gt;");
