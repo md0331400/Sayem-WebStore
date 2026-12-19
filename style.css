@@ -3470,3 +3470,35 @@ textarea:focus-visible,
 .app-card-art .app-icon-shell { width: 100%; height: 100%; }
 .app-card-art .app-icon-shell img { border-radius: 24%; }
 .app-name { margin-top: 0; }
+
+/* Sweep: light theme banner + no box returning on hover/tap.
+   Banner uses the theme gradient again (light peach / dark brown) so
+   title/desc stay readable in light mode; orange light still spreads.
+   App list stays direct icon + name: no border/shadow box on hover,
+   no tint square behind the icon, and has-bg no longer forces white
+   text now that the card background image is hidden. */
+.feature-banner { background: var(--banner-bg); }
+.app-card:hover, .app-card:focus-visible {
+  background: transparent; border: none; box-shadow: none;
+  transform: none;
+}
+.app-card .app-icon-shell { transition: transform .2s ease; }
+.app-card:hover .app-icon-shell, .app-card:focus-visible .app-icon-shell {
+  transform: translateY(-2px);
+}
+.app-card-art .app-icon-shell { background: transparent; border-radius: 24%; }
+.app-card.has-bg { color: inherit; border: none; }
+.app-card.has-bg .app-category,
+.app-card.has-bg .app-card-meta { color: var(--text-dim); }
+.app-card.has-bg .app-rating { color: #ff8a2a; }
+
+/* Smaller icons: 3 across on mobile */
+@media (max-width: 640px) {
+  .apps-grid, .featured-grid,
+  .apps-grid:has(> :only-child), .featured-grid:has(> :only-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+  .app-name { font-size: .88rem; }
+  .app-category, .app-card-meta, .app-rating { font-size: .74rem; }
+}
