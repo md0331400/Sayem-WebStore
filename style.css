@@ -3502,3 +3502,10 @@ textarea:focus-visible,
   .app-name { font-size: .88rem; }
   .app-category, .app-card-meta, .app-rating { font-size: .74rem; }
 }
+
+/* Card meta: one line, no wrap */
+.app-card-meta { flex-wrap: nowrap; white-space: nowrap; gap: 4px; }
+.app-card-meta span { white-space: nowrap; }
+@media (max-width: 640px) {
+  .app-card-meta { font-size: .7rem; }
+}
