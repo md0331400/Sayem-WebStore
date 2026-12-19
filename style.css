@@ -3516,3 +3516,8 @@ textarea:focus-visible,
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   overflow-wrap: anywhere; line-height: 1.3;
 }
+
+/* Name clearly belongs to icon: centered, close, bold */
+.app-card { text-align: center; align-items: center; }
+.app-card-art { margin-bottom: 6px; width: 100%; }
+.app-name { font-weight: 600; text-align: center; width: 100%; }
