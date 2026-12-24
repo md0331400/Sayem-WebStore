@@ -3541,3 +3541,16 @@ textarea:focus-visible,
 .app-card-art { width: 78%; margin: 0 auto 8px; }
 .app-card:hover, .app-card:focus-visible { background: #ffffff; border: 1px solid var(--border); }
 [data-theme="dark"] .app-card:hover, [data-theme="dark"] .app-card:focus-visible { background: #000000; }
+
+/* Sweep after card background: desktop icon cap + background image back.
+   Mobile look unchanged. On desktop 4-across cards made the icon ~185px;
+   cap art at 128px. Background image URL was hidden by the earlier
+   no-background pass, so setting one did nothing; show it again under
+   the slow light, with a bottom shade so the name stays readable. */
+.app-card-art { width: min(78%, 128px); }
+.app-card.has-bg .app-card-bg { display: block; }
+.app-card.has-bg::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.55) 100%);
+}
+.app-card.has-bg .app-name { color: #fff; }
