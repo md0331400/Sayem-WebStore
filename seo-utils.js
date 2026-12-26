@@ -347,8 +347,8 @@ function iconHtml(app, shellClass, extraAttrs = "") {
   const fallback = `<span class="app-icon-fallback">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>`;
   if (isSafeAssetUrl(app.imageUrl)) {
     return `
-      <div class="${shellClass}">
-        <img src="${escapeHtml(app.imageUrl)}" alt="${name} icon" width="64" height="64" ${extraAttrs} onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';">
+      <div class="${shellClass} icon-loading">
+        <img src="${escapeHtml(app.imageUrl)}" alt="${name} icon" width="64" height="64" ${extraAttrs} onload="this.parentElement.classList.remove('icon-loading')" onerror="this.parentElement.classList.remove('icon-loading'); this.style.display='none'; this.nextElementSibling.style.display='grid';">
         <span class="app-icon-fallback" style="display:none">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>
       </div>`;
   }
