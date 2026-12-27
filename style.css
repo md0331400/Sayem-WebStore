@@ -3565,3 +3565,12 @@ textarea:focus-visible,
 @keyframes iconShimmer { from { transform: translateX(-100%);} to { transform: translateX(100%);} }
 .icon-loading img { opacity: 0; }
 .app-icon-shell img { transition: opacity .25s ease; }
+
+/* Desktop: smaller cards, 6 across (mobile 3 across unchanged) */
+@media (min-width: 1024px) {
+  .apps-grid, .featured-grid,
+  .apps-grid:has(> :only-child), .featured-grid:has(> :only-child) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
