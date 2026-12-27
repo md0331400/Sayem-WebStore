@@ -1782,7 +1782,8 @@ function isPublicApp(app) {
 }
 
 function getPublicApps(source = allApps) {
-  return (source || []).filter(isPublicApp);
+  // Oldest added first, newest last (Firebase push keys are chronological).
+  return (source || []).filter(isPublicApp).sort((a, b) => String(a.key).localeCompare(String(b.key)));
 }
 
 function filterForCurrentViews() {
