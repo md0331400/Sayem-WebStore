@@ -3574,3 +3574,16 @@ textarea:focus-visible,
     gap: 18px;
   }
 }
+
+/* Desktop scale down + breathing space below app rows */
+@media (min-width: 1024px) {
+  html { font-size: 15px; }
+  .container { max-width: 1080px; }
+  .apps-grid, .featured-grid { gap: 26px 18px; }
+  #appsSection, #appsPage { padding-bottom: 72px; margin-bottom: 48px; }
+  .content-section { margin-bottom: 40px; }
+}
+@media (max-width: 640px) {
+  .apps-grid, .featured-grid { row-gap: 22px; }
+  #appsSection, #appsPage { padding-bottom: 56px; margin-bottom: 32px; }
+}
