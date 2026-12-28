@@ -2101,13 +2101,41 @@ window.submitReview = submitReview;
  * idempotency key, 60 s rapid-repeat dedup) and returns the stored URL.
  * The browser navigates ONLY when counted === true, using the returned URL.
  */
-async function resolveDownload(key) {
+async function resolveDownload(key, turnstileToken) {
   const idemKey = newIdempotencyKey();
   return apiFetch("/v1/downloads/resolve", {
     method: "POST",
     auth: "user",
     idempotency: idemKey,
-    body: { appKey: key, idempotencyKey: idemKey },
+    body: { appKey: key, idempotencyKey: idemKey, turnstileToken: turnstileToken || "" },
+  });
+}
+
+const TURNSTILE_SITE_KEY = "0x4AAAAAAHFPruW0uvQ4P9cY";
+function turnstileVerify() {
+  return new Promise((resolve) => {
+    let overlay = document.getElementById("turnstileOverlay");
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.id = "turnstileOverlay";
+      overlay.innerHTML = '<div class="turnstile-box"><p>One quick check</p><div id="turnstileWidget"></div><button type="button" id="turnstileCancel">Cancel</button></div>';
+      document.body.appendChild(overlay);
+    }
+    overlay.classList.add("show");
+    const done = (token) => { overlay.classList.remove("show"); resolve(token); };
+    overlay.querySelector("#turnstileCancel").onclick = () => done(null);
+    const render = () => {
+      const el = overlay.querySelector("#turnstileWidget");
+      el.innerHTML = "";
+      window.turnstile.render(el, { sitekey: TURNSTILE_SITE_KEY, theme: "auto", callback: done, "error-callback": () => done(null) });
+    };
+    if (window.turnstile) render();
+    else {
+      const sc = document.createElement("script");
+      sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      sc.onload = render; sc.onerror = () => done(null);
+      document.head.appendChild(sc);
+    }
   });
 }
 
@@ -2131,8 +2159,10 @@ async function performDownloadHandoff(key, link, event) {
   if (modifier) return true; // browser-managed tab: not our download action
 
   if (event) event.preventDefault();
+  const tsToken = await turnstileVerify();
+  if (!tsToken) { toast("Verification cancelled.", "error"); return false; }
   try {
-    const res = await resolveDownload(key);
+    const res = await resolveDownload(key, tsToken);
     if (!res?.counted || !res?.url || !isSafeDownloadUrl(res.url)) {
       toast("This download link is not available yet.", "error");
       return false;

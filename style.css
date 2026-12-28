@@ -3596,3 +3596,10 @@ textarea:focus-visible,
 .ad-body iframe, .ad-body img, .ad-body ins, .ad-body div { max-width: 100% !important; }
 .ad-body iframe { border: 0; }
 @media (min-width: 1024px) { .ad-body { min-height: 90px; } }
+
+/* Turnstile verify overlay */
+#turnstileOverlay { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.62); backdrop-filter: blur(4px); }
+#turnstileOverlay.show { display: flex; }
+.turnstile-box { background: var(--card, #171310); color: var(--text, #fff); border: 1px solid var(--border, #333); border-radius: 18px; padding: 22px; text-align: center; max-width: calc(100vw - 32px); }
+.turnstile-box p { margin: 0 0 14px; font-weight: 700; }
+#turnstileCancel { margin-top: 14px; padding: 9px 22px; border-radius: 999px; border: 1px solid var(--border, #333); background: transparent; color: inherit; cursor: pointer; }
