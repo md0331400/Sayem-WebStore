@@ -3587,3 +3587,12 @@ textarea:focus-visible,
   .apps-grid, .featured-grid { row-gap: 22px; }
   #appsSection, #appsPage { padding-bottom: 56px; margin-bottom: 32px; }
 }
+
+/* Ad places: contained, UI never breaks whatever ad size comes */
+.ad-slot { max-width: 100%; overflow: hidden; contain: layout paint; }
+.ad-slot.hidden { display: none !important; margin: 0; }
+.ad-unit { max-width: 100%; overflow: hidden; }
+.ad-body { max-width: 100%; overflow: hidden; min-height: 60px; }
+.ad-body iframe, .ad-body img, .ad-body ins, .ad-body div { max-width: 100% !important; }
+.ad-body iframe { border: 0; }
+@media (min-width: 1024px) { .ad-body { min-height: 90px; } }
