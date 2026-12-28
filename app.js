@@ -1738,11 +1738,6 @@ function renderFeaturedGrid(source = allApps) {
         </div>
         <div class="featured-copy">
           <h3>${escapeHtml(app.name)}</h3>
-          <p class="featured-desc">${escapeHtml(truncateText(cleanDescriptionText(app.description) || "No description available.", 120))}</p>
-        </div>
-        <div class="featured-meta">
-          <span>${ratingLabel(app)}</span>
-          <span>${formatNum(app.downloads || 0)} download${Number(app.downloads) === 1 ? "" : "s"}</span>
         </div>
       </a>`;
     })
