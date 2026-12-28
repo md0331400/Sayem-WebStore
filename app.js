@@ -2127,7 +2127,7 @@ function turnstileVerify() {
     const render = () => {
       const el = overlay.querySelector("#turnstileWidget");
       el.innerHTML = "";
-      window.turnstile.render(el, { sitekey: TURNSTILE_SITE_KEY, theme: "auto", callback: done, "error-callback": () => done(null) });
+      window.turnstile.render(el, { sitekey: TURNSTILE_SITE_KEY, theme: "auto", appearance: "interaction-only", callback: done, "error-callback": () => done(null) });
     };
     if (window.turnstile) render();
     else {
