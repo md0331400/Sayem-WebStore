@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signInWithCustomToken, sendPasswordResetEmail, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { SayemApi, apiFetch, newIdempotencyKey, defaultSocialBarAd } from "./api-client.js";
+import { getDatabase, ref, push, set, get, remove, update, onValue, runTransaction, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
   SITE_ORIGIN,
   SITE_NAME_DEFAULT,
@@ -22,53 +22,36 @@ import {
   formatCountLabel,
   homeJsonLd,
   appJsonLd,
-  uiIcon,
-  cleanDescriptionText,
 } from "./seo-utils.js";
 import { initAttribution, getSignupAcquisition, getSuggestedSignupOption } from "./attribution.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDo4VtvFjkHK_qPKw_8OvjWB3DF93m0_vE",
   authDomain: "samva-app-store.firebaseapp.com",
+  databaseURL: "https://samva-app-store-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "samva-app-store",
   storageBucket: "samva-app-store.firebasestorage.app",
   messagingSenderId: "42570449631",
   appId: "1:42570449631:web:0c81be27dc888a97db9f6a"
 };
 
-// Firebase Auth client SDK stays ONLY for: signing in with a backend-issued
-// custom token (B1/B2), the password-reset email fallback (B8), and session
-// restore/logout. All data goes through the backend API (api-client.js);
-// the browser never talks to Realtime Database directly anymore.
 const firebaseApp = initializeApp(firebaseConfig);
+const db = getDatabase(firebaseApp);
 const auth = getAuth(firebaseApp);
-
-// Test seam (Auth calls only — no database access): e2e stubs replace these
-// via window.SayemAuth before this module evaluates.
-const AuthApi = (window.SayemAuth ||= {
-  signInWithEmailAndPassword,
-  signInWithCustomToken,
-  sendPasswordResetEmail,
-  signOut,
-});
-
-let idTokenCache = null;
-async function cacheIdToken(user) {
-  try {
-    if (user && typeof user.getIdToken === "function") idTokenCache = await user.getIdToken();
-  } catch {}
-}
-SayemApi.setUserTokenProvider(async () => {
-  if (idTokenCache) return idTokenCache;
-  try {
-    const u = auth.currentUser;
-    if (u) {
-      idTokenCache = await u.getIdToken();
-      return idTokenCache;
-    }
-  } catch {}
-  return null;
-});
+window._db = db;
+window._auth = auth;
+window._ref = ref;
+window._push = push;
+window._set = set;
+window._get = get;
+window._remove = remove;
+window._update = update;
+window._onValue = onValue;
+window._runTransaction = runTransaction;
+window._increment = increment;
+window._createUserWithEmailAndPassword = createUserWithEmailAndPassword;
+window._signInWithEmailAndPassword = signInWithEmailAndPassword;
+window._sendPasswordResetEmail = sendPasswordResetEmail;
 
 const DEFAULT_WEBSITE_NAME = SITE_NAME_DEFAULT; // "Sayem WebStore"
 const DEFAULT_LOGO = "icons/icon-192.png";
@@ -82,7 +65,7 @@ const CACHE_KEYS = {
 let currentUser = null;
 let selectedGender = "Male";
 let allApps = [];
-let apiReady = false;
+let firebaseReady = false;
 let currentAppId = null;
 let selectedRatingValue = 0;
 let deferredInstallPrompt = null;
@@ -631,8 +614,7 @@ function updateConnectionState() {
 
 function updateInstallUI() {
   const shouldShow = canShowInstallUI();
-  const dismissedAt = Number(localStorage.getItem(CACHE_KEYS.installDismissed) || 0);
-  const dismissed = dismissedAt > 0 && Date.now() - dismissedAt < 7 * 24 * 60 * 60 * 1000;
+  const dismissed = sessionStorage.getItem(CACHE_KEYS.installDismissed) === "1";
   const label = deferredInstallPrompt
     ? "Install App"
     : isIOS()
@@ -644,7 +626,7 @@ function updateInstallUI() {
   ["installBtn", "bannerInstallBtn"].forEach((id) => {
     const btn = $(id);
     if (!btn) return;
-    btn.innerHTML = `${navIcon("download")} ${escapeHtml(label)}`;
+    btn.innerHTML = `<img src="/icons/download.gif" alt="" width="18" height="18" class="ui-gif-icon"> ${escapeHtml(label)}`;
     btn.classList.toggle("hidden", !shouldShow);
   });
 
@@ -663,18 +645,14 @@ function updateInstallUI() {
   }
 
   if (banner) {
-    const elapsed = Date.now() - (window.__pageLoadedAt || Date.now());
-    banner.classList.add("hidden"); // popup removed: install stays in sidebar/footer
-    if (shouldShow && !dismissed && elapsed < 20000 && !window.__installBannerTimer) {
-      window.__installBannerTimer = setTimeout(() => updateInstallUI(), 20000 - elapsed);
-    }
+    banner.classList.toggle("hidden", !shouldShow || dismissed);
   }
 
   buildSideMenu();
 }
 
 function dismissInstallBanner() {
-  localStorage.setItem(CACHE_KEYS.installDismissed, String(Date.now()));
+  sessionStorage.setItem(CACHE_KEYS.installDismissed, "1");
   updateInstallUI();
 }
 window.dismissInstallBanner = dismissInstallBanner;
@@ -692,7 +670,7 @@ async function triggerInstallPrompt() {
     const choice = await deferredInstallPrompt.userChoice;
     if (choice.outcome === "accepted") {
       toast(`Thanks for installing ${getSiteName()}!`, "success");
-      localStorage.setItem(CACHE_KEYS.installDismissed, String(Date.now()));
+      sessionStorage.setItem(CACHE_KEYS.installDismissed, "1");
     } else {
       toast("Installation was dismissed.", "info");
     }
@@ -895,36 +873,69 @@ function saveSession(user) {
 }
 
 async function syncAuthProfile(authUser) {
-  if (!authUser?.uid || !apiReady) return false;
+  if (!authUser?.uid || !firebaseReady) return false;
   try {
-    // B3: the backend resolves the Auth uid to the profile server-side.
-    const data = await apiFetch("/v1/auth/session", { method: "POST", auth: "user" });
-    const profile = data?.profile;
-    if (!profile) return false;
-    if (profile.blocked === true || data?.blocked === true) {
-      try { await AuthApi.signOut(auth); } catch {}
-      idTokenCache = null;
+    let found = null;
+    let profileKey = "";
+
+    // Fast path for migrated accounts.
+    try {
+      const mapSnap = await window._get(window._ref(window._db, `userUids/${authUser.uid}`));
+      const mapped = mapSnap.exists() ? mapSnap.val() : null;
+      profileKey = typeof mapped === "string" ? mapped : String(mapped?.key || "");
+      if (profileKey) {
+        const profileSnap = await window._get(window._ref(window._db, `users/${profileKey}`));
+        if (profileSnap.exists()) found = { ...(profileSnap.val() || {}), key: profileKey };
+      }
+    } catch {}
+
+    // Legacy fallback only for accounts that have not yet been mapped.
+    if (!found) {
+      const snap = await window._get(window._ref(window._db, "users"));
+      if (snap.exists()) snap.forEach((child) => {
+        const u = child.val() || {};
+        if (u.uid === authUser.uid || (!u.uid && String(u.email || "").toLowerCase() === String(authUser.email || "").toLowerCase())) {
+          found = { ...u, key: child.key };
+        }
+      });
+    }
+
+    if (!found) return false;
+
+    if (found.blocked === true) {
+      try { await signOut(window._auth); } catch {}
       clearSession();
       toast("This account has been blocked. Please contact support.", "error", 5000);
       return false;
     }
-    saveSession(profile);
+
+    const profileUpdates = {};
+    if (!found.uid) {
+      profileUpdates.uid = authUser.uid;
+      profileUpdates.authProvider = "password";
+      found.uid = authUser.uid;
+      found.authProvider = "password";
+    }
+    if (Object.prototype.hasOwnProperty.call(found, "password")) {
+      profileUpdates.password = null;
+      delete found.password;
+    }
+    if (Object.keys(profileUpdates).length) {
+      await window._update(window._ref(window._db, `users/${found.key}`), profileUpdates);
+    }
+
+    if (!profileKey) {
+      try { await window._set(window._ref(window._db, `userUids/${authUser.uid}`), { key: found.key }); } catch {}
+    }
+
+    saveSession(found);
     return true;
   } catch (e) {
-    if (e?.code === "account-blocked" || e?.status === 403) {
-      try { await AuthApi.signOut(auth); } catch {}
-      idTokenCache = null;
-      clearSession();
-      toast("This account has been blocked. Please contact support.", "error", 5000);
-      return false;
-    }
-    if (e?.status === 404) return false; // Auth account with no backend profile
     console.warn("Auth profile sync failed:", e);
     return false;
   }
 }
 function clearSession() {
-  window.__savedSessionHint = null;
   currentUser = null;
   window.currentUser = null;
   localStorage.removeItem("samweb_user");
@@ -936,40 +947,16 @@ function updateHeaderUser() {
   const headerUser = $("headerUser");
   const authBtn = $("headerLoginBtn");
 
-  const displayUser = currentUser || window.__savedSessionHint;
-  if (displayUser) {
+  if (currentUser) {
     if (headerUser) {
       headerUser.style.display = "block";
-      headerUser.textContent = (displayUser.name || "User").split(" ")[0];
+      headerUser.textContent = `👤 ${(currentUser.name || "User").split(" ")[0]}`;
     }
     if (authBtn) authBtn.classList.add("hidden");
   } else {
     if (headerUser) headerUser.style.display = "none";
     if (authBtn) authBtn.classList.remove("hidden");
   }
-}
-
-
-const NAV_ICONS = {
-  home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/>',
-  gamepad: '<path d="M6 12h4M8 10v4"/><path d="M15 13h.01M18 11h.01"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 4.5A3 3 0 0 0 7.6 17l1.7-1.7h5.4L16.4 17a3 3 0 0 0 4.6-1.9l.9-4.5A4.7 4.7 0 0 0 17.3 5Z"/>',
-  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-  help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
-  unlink: '<path d="m18.8 13.2 2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="m5.2 10.8-2 2a5 5 0 0 0 7 7l1.2-1.2"/><path d="m2 2 20 20"/>',
-  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/>',
-  shield: '<path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
-  flag: '<path d="M4 22V4a1 1 0 0 1 1-1h13l-2.5 4L18 11H5"/>',
-  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/>',
-  download: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/>',
-  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
-  key: '<circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3"/><path d="m16 7 3 3"/>'
-};
-function navIcon(name) {
-  const paths = NAV_ICONS[name];
-  if (!paths) return "";
-  return `<svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }
 
 function menuIconHtml(src, alt = "") {
@@ -996,22 +983,22 @@ function buildSideMenu() {
   footer.innerHTML = "";
 
   const items = [
-    { label: "Home", icon: "home", path: "/" },
-    { label: "Games", icon: "gamepad", path: "/games" },
-    { label: "Apps", icon: "grid", path: "/apps" },
-    { label: "FAQ", icon: "help", path: "/faq" },
-    { label: "Disclaimer", icon: "unlink", path: "/disclaimer" },
-    { label: "Terms of Use", icon: "file", path: "/terms" },
-    { label: "Privacy Policy", icon: "shield", path: "/privacy" },
-    { label: "Report Us", icon: "flag", action: openReport },
-    { label: "About", icon: "info", action: openAbout },
-    { label: getSavedTheme() === "dark" ? "Switch to Light" : "Switch to Dark", icon: getSavedTheme() === "dark" ? "sun" : "moon", action: toggleTheme }
+    { label: "Home", icon: null, path: "/" },
+    { label: "Games", icon: "icons/video-game.gif", path: "/games" },
+    { label: "Apps", icon: "icons/checklist.gif", path: "/apps" },
+    { label: "FAQ", icon: null, path: "/faq" },
+    { label: "Disclaimer", icon: "icons/broken-link.gif", path: "/disclaimer" },
+    { label: "Terms of Use", icon: "icons/checklist.gif", path: "/terms" },
+    { label: "Privacy Policy", icon: "icons/lock.gif", path: "/privacy" },
+    { label: "Report Us", icon: "icons/report.gif", action: openReport },
+    { label: "About", icon: "icons/support.gif", action: openAbout },
+    { label: getSavedTheme() === "dark" ? "Switch to Light" : "Switch to Dark", icon: getSavedTheme() === "dark" ? "icons/sun.gif" : "icons/night.gif", action: toggleTheme }
   ];
 
   items.forEach((item) => {
     const btn = document.createElement("button");
     btn.className = "nav-item";
-    btn.innerHTML = `<span class="nav-icon">${navIcon(item.icon)}</span>${item.label}`;
+    btn.innerHTML = `<span class="nav-icon">${item.icon ? menuIconHtml(item.icon, item.label) : ""}</span>${item.label}`;
     btn.onclick = () => {
       if (item.path) navigate(item.path);
       else if (item.action) item.action();
@@ -1023,7 +1010,7 @@ function buildSideMenu() {
   if (canShowInstallUI()) {
     const installBtn = document.createElement("button");
     installBtn.className = "nav-item";
-    installBtn.innerHTML = `<span class="nav-icon">${navIcon("download")}</span>${escapeHtml(installLabel)}`;
+    installBtn.innerHTML = `<span class="nav-icon">${menuIconHtml("icons/download.gif", "Install")}</span>${escapeHtml(installLabel)}`;
     installBtn.onclick = () => triggerInstallPrompt();
     nav.appendChild(installBtn);
   }
@@ -1037,10 +1024,10 @@ function buildSideMenu() {
           <div class="side-user-email">${escapeHtml(currentUser.email || currentUser.number || "")}</div>
         </div>
       </div>
-      <button class="btn btn-danger btn-full btn-sm" onclick="doLogout()">Logout</button>
+      <button class="btn btn-danger btn-full btn-sm" onclick="doLogout()">🚪 Logout</button>
     `;
   } else {
-    footer.innerHTML = '<button class="btn btn-primary btn-full" onclick="showPage(\'authPage\'); closeMenu();">Login / Sign Up</button>';
+    footer.innerHTML = '<button class="btn btn-primary btn-full" onclick="showPage(\'authPage\'); closeMenu();">🔑 Login / Sign Up</button>';
   }
 }
 
@@ -1072,88 +1059,73 @@ function selectGender(gender, el) {
 }
 window.selectGender = selectGender;
 
-
-function skeletonCards(count = 6) {
-  return Array.from({ length: count }, () =>
-    '<div class="skeleton-card" aria-hidden="true"><div class="skeleton-icon"></div><div class="skeleton-line medium"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>'
-  ).join("");
-}
-
-function setAuthLoading(buttonId, loading, loadingText) {
-  const btn = $(buttonId);
-  if (!btn) return;
-  if (loading) {
-    btn.dataset.originalText = btn.textContent;
-    btn.disabled = true;
-    btn.innerHTML = `${loadingText}<span class="btn-dots" aria-hidden="true"><span></span><span></span><span></span></span>`;
-  } else {
-    btn.disabled = false;
-    if (btn.dataset.originalText) btn.textContent = btn.dataset.originalText;
-  }
-}
-
 async function doLogin() {
   const identifier = $("loginEmail")?.value.trim();
   const pass = $("loginPass")?.value || "";
   if (!identifier || !pass) { toast("Please fill all fields", "error"); return; }
-  if (!apiReady) { toast("Connecting to server...", "info"); return; }
+  if (!firebaseReady) { toast("Connecting to database...", "info"); return; }
 
-  const finishLogin = async () => {
-    toast(`Welcome back, ${currentUser.name || "User"}!`, "success");
-    if (currentRoute.kind === "detail" || currentRoute.kind === "notfound") rerenderCurrentDetail();
-    else navigate(lastNonDetailPath && lastNonDetailPath !== "/" ? lastNonDetailPath : "/");
-  };
-
-  setAuthLoading("loginSubmit", true, "Logging in...");
+  const normalized = identifier.toLowerCase();
+  let legacyFound = null;
   try {
-    if (identifier.includes("@")) {
-      // Migrated account: Firebase Auth first, profile via the backend (B3).
+    let authEmail = identifier.includes("@") ? normalized : "";
+    if (!authEmail) {
+      const snap = await window._get(window._ref(window._db, "users"));
+      if (snap.exists()) snap.forEach((child) => {
+        const u = child.val() || {};
+        if (String(u.number || "") === identifier) legacyFound = { ...u, key: child.key };
+      });
+      authEmail = legacyFound?.email ? String(legacyFound.email).toLowerCase() : "";
+    }
+
+    if (authEmail) {
       try {
-        const cred = await AuthApi.signInWithEmailAndPassword(auth, identifier, pass);
-        await cacheIdToken(cred.user);
-        if (await syncAuthProfile(cred.user)) { await finishLogin(); return; }
-        await AuthApi.signOut(auth);
-        idTokenCache = null;
-        toast("Account profile not found. Please contact support.", "error");
-        return;
+        const cred = await window._signInWithEmailAndPassword(window._auth, authEmail, pass);
+        if (await syncAuthProfile(cred.user)) {
+          toast(`Welcome back, ${currentUser.name || "User"}! 🎉`, "success");
+          if (currentRoute.kind === "detail" || currentRoute.kind === "notfound") rerenderCurrentDetail();
+          else navigate(lastNonDetailPath && lastNonDetailPath !== "/" ? lastNonDetailPath : "/");
+          return;
+        }
       } catch (authError) {
         console.warn("Firebase Auth login failed; checking legacy account:", authError?.code || "unknown");
       }
     }
 
-    // Legacy login (phone or email): the backend verifies the legacy password
-    // server-side, migrates the account and returns a custom token (B2).
-    let legacy;
-    try {
-      legacy = await apiFetch("/v1/auth/legacy/login", {
-        method: "POST",
-        body: { identifier, password: pass },
+    if (!legacyFound) {
+      const snap = await window._get(window._ref(window._db, "users"));
+      if (snap.exists()) snap.forEach((child) => {
+        const u = child.val() || {};
+        if ((String(u.email || "").toLowerCase() === normalized || String(u.number || "") === identifier) && u.password === pass) legacyFound = { ...u, key: child.key };
       });
-    } catch (e) {
-      if (e?.status === 401) { toast("Invalid email/phone or password.", "error"); return; }
-      if (e?.code === "account-blocked" || e?.status === 403) {
-        toast("This account has been blocked. Please contact support.", "error", 5000);
-        return;
-      }
-      if (e?.status === 503) {
-        toast("This account needs an email address before it can sign in. Please contact support.", "error", 5000);
-        return;
-      }
-      throw e;
+    } else if (legacyFound.password !== pass) legacyFound = null;
+
+    if (!legacyFound) { toast("Invalid email/phone or password.", "error"); return; }
+    if (legacyFound.blocked === true) {
+      toast("This account has been blocked. Please contact support.", "error", 5000);
+      return;
     }
-    if (legacy?.customToken) {
-      const cred = await AuthApi.signInWithCustomToken(auth, legacy.customToken);
-      await cacheIdToken(cred.user);
-      if (legacy.migration?.performed) toast("Account security upgraded successfully.", "success", 3200);
-      if (await syncAuthProfile(cred.user)) { await finishLogin(); return; }
-      if (legacy.profile) { saveSession(legacy.profile); await finishLogin(); return; }
+
+    if (legacyFound.email && !legacyFound.uid) {
+      try {
+        const cred = await window._createUserWithEmailAndPassword(window._auth, String(legacyFound.email).toLowerCase(), pass);
+        await window._update(window._ref(window._db, `users/${legacyFound.key}`), { uid: cred.user.uid, authProvider: "password", password: null });
+        try { await window._set(window._ref(window._db, `userUids/${cred.user.uid}`), { key: legacyFound.key }); } catch (mappingError) { console.warn("Legacy uid mapping write skipped:", mappingError); }
+        legacyFound.uid = cred.user.uid;
+        legacyFound.authProvider = "password";
+        delete legacyFound.password;
+        toast("Account security upgraded successfully. ✅", "success", 3200);
+      } catch (migrationError) {
+        console.warn("Legacy account migration skipped:", migrationError?.code || "unknown");
+      }
     }
-    toast("Invalid email/phone or password.", "error");
+    delete legacyFound.password;
+    saveSession(legacyFound);
+    if (currentRoute.kind === "detail" || currentRoute.kind === "notfound") rerenderCurrentDetail();
+    else navigate(lastNonDetailPath && lastNonDetailPath !== "/" ? lastNonDetailPath : "/");
   } catch (e) {
     console.error("Login error:", e);
     toast("Login failed. Please check your connection and try again.", "error");
-  } finally {
-    setAuthLoading("loginSubmit", false);
   }
 }
 window.doLogin = doLogin;
@@ -1165,35 +1137,19 @@ async function sendPasswordReset() {
     $("loginEmail")?.focus();
     return;
   }
-  if (!apiReady) {
+  if (!window._auth || !firebaseReady || !window._sendPasswordResetEmail) {
     toast("Password reset is temporarily unavailable.", "error");
     return;
   }
   try {
-    // B8 always answers 202 (no account enumeration). The backend sends the
-    // email itself when configured; otherwise the client SDK still sends it.
-    const res = await apiFetch("/v1/auth/password-reset", { method: "POST", body: { email: identifier } });
-    if (res?.emailDeliveredBy === "firebase-client") {
-      await AuthApi.sendPasswordResetEmail(auth, identifier);
-    }
+    await window._sendPasswordResetEmail(window._auth, identifier);
     toast("Password reset email sent. Check your inbox.", "success", 5000);
   } catch (e) {
-    if (e?.status === 0) {
-      // Backend unreachable: fall back to the client SDK send.
-      try {
-        await AuthApi.sendPasswordResetEmail(auth, identifier);
-        toast("Password reset email sent. Check your inbox.", "success", 5000);
-        return;
-      } catch (e2) {
-        const code = e2?.code || "";
-        const msg = code === "auth/invalid-email"
-          ? "Please enter a valid email address."
-          : "If an account exists for that email, a password reset email was sent.";
-        toast(msg, code === "auth/invalid-email" ? "error" : "success", 5000);
-        return;
-      }
-    }
-    toast("If an account exists for that email, a password reset email was sent.", "success", 5000);
+    const code = e?.code || "";
+    const msg = code === "auth/invalid-email"
+      ? "Please enter a valid email address."
+      : "If an account exists for that email, a password reset email was sent.";
+    toast(msg, code === "auth/invalid-email" ? "error" : "success", 5000);
   }
 }
 window.sendPasswordReset = sendPasswordReset;
@@ -1210,60 +1166,71 @@ async function doSignup() {
   if (name.length > 100 || phone.length > 30) { if (errorDiv) { errorDiv.textContent = "Please keep your name and phone number within the allowed length."; errorDiv.classList.add("show"); } return; }
   if (!/^\S+@\S+\.\S+$/.test(email)) { if (errorDiv) { errorDiv.textContent = "Please enter a valid email address."; errorDiv.classList.add("show"); } return; }
   if (pass.length < 6 || pass.length > 128) { if (errorDiv) { errorDiv.textContent = "Password must be 6–128 characters."; errorDiv.classList.add("show"); } return; }
-  if (!apiReady) { toast("Connecting to server...", "info"); return; }
+  if (!firebaseReady) { toast("Connecting to database...", "info"); return; }
 
   let acquisition = null;
   try { acquisition = getSignupAcquisition(sourceAnswer); } catch {}
 
-  setAuthLoading("signupSubmit", true, "Creating account...");
   try {
-    // B1 creates the Firebase Auth user SERVER-side (password never leaves
-    // the HTTPS request to the backend) and returns a custom token + profile.
-    // Duplicate email/phone is a 409; signup attribution is stored server-side.
-    const idemKey = newIdempotencyKey();
-    const body = {
-      displayName: name, name, email, password: pass,
-      phone, number: phone, gender: String(selectedGender || "").toLowerCase(),
-      idempotencyKey: idemKey,
-    };
-    if (sourceAnswer) body.sourceAnswer = sourceAnswer;
-    if (acquisition) {
-      body.acquisition = acquisition;
-      if (acquisition.signup?.source) body.signupSource = acquisition.signup.source;
-      if (acquisition.signup?.campaign) body.signupCampaign = acquisition.signup.campaign;
-    }
-    let res;
-    try {
-      res = await apiFetch("/v1/auth/signup", { method: "POST", body, idempotency: idemKey });
-    } catch (e) {
-      if (e?.status === 409) {
-        if (errorDiv) { errorDiv.textContent = "This email or phone number is already registered."; errorDiv.classList.add("show"); }
-        return;
+    const snap = await window._get(window._ref(window._db, "users"));
+    let emailExists = false, phoneExists = false;
+    if (snap.exists()) snap.forEach((child) => {
+      const u = child.val() || {};
+      if (String(u.email || "").toLowerCase() === email) emailExists = true;
+      if (String(u.number || "") === phone) phoneExists = true;
+    });
+    if (emailExists) { if (errorDiv) { errorDiv.textContent = "This email is already registered."; errorDiv.classList.add("show"); } return; }
+    if (phoneExists) { if (errorDiv) { errorDiv.textContent = "This phone number is already registered."; errorDiv.classList.add("show"); } return; }
+
+    let cred;
+    try { cred = await window._createUserWithEmailAndPassword(window._auth, email, pass); }
+    catch (authError) {
+      console.error("Firebase Auth signup error:", authError);
+      if (errorDiv) {
+        errorDiv.textContent = authError?.code === "auth/operation-not-allowed" ? "Email/password sign-in is not enabled in Firebase yet." : "Could not create the account. Please try again.";
+        errorDiv.classList.add("show");
       }
-      throw e;
+      return;
     }
-    if (res?.customToken) {
-      const cred = await AuthApi.signInWithCustomToken(auth, res.customToken);
-      await cacheIdToken(cred.user);
+
+    const newRef = window._push(window._ref(window._db, "users"));
+    const now = Date.now();
+    const userData = { name, email, number: phone, uid: cred.user.uid, authProvider: "password", gender: selectedGender, status: "active", blocked: false, createdAt: now };
+    if (acquisition) { userData.acquisition = acquisition; userData.signupSource = acquisition.signup.source; userData.signupCampaign = acquisition.signup.campaign || ""; }
+    try { await window._set(newRef, userData); }
+    catch (dbError) {
+      console.error("User profile write failed:", dbError);
+      try { await deleteUser(cred.user); } catch (cleanupError) { console.warn("Auth cleanup failed:", cleanupError); }
+      if (errorDiv) { errorDiv.textContent = "Account creation failed. Please try again."; errorDiv.classList.add("show"); }
+      return;
     }
-    if (res?.profile) saveSession(res.profile);
-    else if (res?.key) saveSession({ key: res.key, name, email, number: phone, gender: selectedGender });
-    toast("Account created successfully!", "success");
+    try {
+      await window._set(window._ref(window._db, `userUids/${cred.user.uid}`), { key: newRef.key });
+    } catch (mappingError) {
+      // Mapping is a performance/migration aid. The current session can continue safely.
+      console.warn("User uid mapping write skipped:", mappingError);
+    }
+
+    saveSession({ ...userData, key: newRef.key });
+    if (acquisition?.signup && window._increment) {
+      try {
+        const day = new Date(now).toISOString().slice(0, 10);
+        const sKey = String(acquisition.signup.source || "Unknown").replace(/[^A-Za-z0-9]+/g, "_").slice(0, 40) || "Unknown";
+        await window._update(window._ref(window._db, `analytics/daily/${day}/sources/${sKey}/signups`), window._increment(1));
+      } catch {}
+    }
+    toast("Account created successfully! 🎉", "success");
     ["signName","signEmail","signPhone","signPass"].forEach((id) => { const el=$(id); if(el) el.value=""; });
     if (currentRoute.kind === "detail" || currentRoute.kind === "notfound") rerenderCurrentDetail(); else navigate("/");
   } catch (e) {
     console.error("Signup error:", e);
     toast("Signup failed. Please check your connection and try again.", "error");
-  } finally {
-    setAuthLoading("signupSubmit", false);
   }
 }
 window.doSignup = doSignup;
 
 async function doLogout() {
-  try { await apiFetch("/v1/auth/logout", { method: "POST", auth: "user", body: {} }); } catch {}
-  try { if (auth?.currentUser) await AuthApi.signOut(auth); } catch (e) { console.warn("Firebase sign-out failed:", e); }
-  idTokenCache = null;
+  try { if (window._auth?.currentUser) await signOut(window._auth); } catch (e) { console.warn("Firebase sign-out failed:", e); }
   clearSession();
   toast("Logged out successfully", "success");
   if (currentRoute.kind === "detail" || currentRoute.kind === "notfound") {
@@ -1286,15 +1253,18 @@ async function loadWebsiteSettings() {
   applyWebsiteName(getSavedWebsiteName() || cached.websiteName || DEFAULT_WEBSITE_NAME);
   applyLogo(cached.logoUrl || DEFAULT_LOGO);
 
-  if (!apiReady) {
+  if (!firebaseReady) {
     buildSideMenu();
     return;
   }
 
   try {
-    const settings = await apiFetch("/v1/settings");
-    const remoteName = settings?.websiteName ? String(settings.websiteName) : null;
-    const logoUrl = settings?.logoUrl || null;
+    const [nameSnap, logoSnap] = await Promise.all([
+      window._get(window._ref(window._db, "settings/websiteName")),
+      window._get(window._ref(window._db, "settings/logoUrl"))
+    ]);
+    const remoteName = nameSnap.exists() && nameSnap.val() ? String(nameSnap.val()) : null;
+    const logoUrl = logoSnap.exists() && logoSnap.val() ? logoSnap.val() : null;
     const finalName = getSavedWebsiteName() || remoteName || DEFAULT_WEBSITE_NAME;
 
     applyWebsiteName(finalName);
@@ -1312,26 +1282,34 @@ async function loadWebsiteSettings() {
 
 // ============================================================
 // ADS ENGINE — ads are fully managed from Admin Panel → Ads Manager.
-// Backend API only — the browser never reads/writes any database
-// node directly. The storefront polls the backend (every 5 min while
-// visible) and renders the structured scripts it returns:
-//   GET /v1/settings                  → { websiteName, logoUrl, adsInitialized, adsMaxPerSlot }
-//   GET /v1/ads?slot=<slot>           → { items: [{ key, name, scripts[], ... }] } (A6)
-//   POST /v1/analytics/ad-impression → counts one impression per ad+slot per load (E2)
-//   GET /v1/admin/ad-stats           → admin totals/leaders per ad, per slot and per day
+// Firebase layout:
+//   ads/<pushKey>        → { name, code, placements[], enabled, createdAt, updatedAt }
+//   settings/adsInitialized → true once the admin panel seed/setup ran
+//   settings/adsMaxPerSlot  → max ads rendered per placement slot
+//   adStats/total           → total impressions (all ads, all time)
+//   adStats/perAd/<adKey>   → impressions per ad
+//   adStats/perSlot/<slot>  → impressions per placement slot
+//   adStats/daily/<YYYYMMDD>→ daily impressions (local day)
 // ============================================================
 const AD_PLACEMENTS = ["home_top", "home_mid", "home_bottom", "games_top", "apps_top", "detail_bottom", "floating"];
 
-// Fallback ad shown until the backend reports adsInitialized
-// (keeps the previously hard-coded social bar running). Represented in the
-// backend's structured shape: scripts[], never raw code.
-const DEFAULT_ADS = [defaultSocialBarAd()];
+// Fallback ad shown until the admin panel initialises the ads node
+// (keeps the previously hard-coded social bar running).
+const DEFAULT_ADS = [
+  {
+    key: "default_social_bar",
+    name: "Social Bar",
+    code: '<script src="https://pl30953956.effectivecpmnetwork.com/6b/e0/7d/6be07d26bb1585e42fa3eafbebc5a187.js"></script>',
+    placements: ["floating"],
+    enabled: true,
+    builtin: true
+  }
+];
 
 let adsState = {
   initialized: false,
   maxPerSlot: 2,
-  ads: [],
-  slots: {}
+  ads: []
 };
 let adsSubscribed = false;
 let adsConfigSettled = false; // floating ads wait for this (prevents brief fallback flash)
@@ -1350,32 +1328,67 @@ function getActiveAds() {
 }
 
 function getSlotAds(slotId) {
-  // Per-slot lists come from A6 (?slot=…); fall back to filtering the flat list.
-  const perSlot = adsState.slots && adsState.slots[slotId];
-  const list = Array.isArray(perSlot)
-    ? perSlot
-    : getActiveAds().filter((ad) => ad && ad.enabled !== false && normalizeAdPlacements(ad.placements).includes(slotId));
-  return list.slice(0, Math.max(1, adsState.maxPerSlot || 1));
+  return getActiveAds()
+    .filter((ad) => ad && ad.enabled !== false && normalizeAdPlacements(ad.placements).includes(slotId))
+    .slice(0, Math.max(1, adsState.maxPerSlot || 1));
+}
+
+function getLocalDayKey() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 }
 
 function trackAdImpression(adKey, slotId) {
   if (!adKey) return;
-  // The builtin fallback ad is not a backend ad: never report it (E2 drops
-  // unknown ads silently, but there is nothing to count).
-  if (adKey === "default_social_bar") return;
   const stamp = `${adKey}@${slotId}`;
   if (adImpressionsLogged.has(stamp)) return;
   adImpressionsLogged.add(stamp);
-  if (!apiReady) return;
-  apiFetch("/v1/analytics/ad-impression", { method: "POST", body: { adKey, slot: slotId } })
+  if (!firebaseReady) return;
+  window
+    ._update(window._ref(window._db, "adStats"), {
+      total: increment(1),
+      [`perAd/${adKey}`]: increment(1),
+      [`perSlot/${slotId}`]: increment(1),
+      [`daily/${getLocalDayKey()}`]: increment(1)
+    })
     .catch((e) => console.warn("Ad impression log failed:", e));
 }
 
-
-// Renders one backend ad's structured scripts[] (never raw code / innerHTML).
-function injectAdScripts(container, ad) {
-  if (!container || !ad) return;
-  SayemApi.renderAdScripts(container, ad).catch((e) => console.warn("Ad render failed:", e));
+// Injects raw ad-network code. Scripts are recreated so they execute,
+// and external scripts load in the order they appear in the snippet
+// (required for atOptions-style banners).
+function injectAdCode(container, code) {
+  if (!container || !code) return;
+  try {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = String(code);
+    const queue = Array.from(tpl.content.childNodes);
+    const runNext = () => {
+      const node = queue.shift();
+      if (!node) return;
+      if (node.nodeName === "SCRIPT") {
+        const script = document.createElement("script");
+        Array.from(node.attributes || []).forEach((attr) => script.setAttribute(attr.name, attr.value));
+        if (node.src) {
+          script.async = false;
+          script.addEventListener("load", runNext);
+          script.addEventListener("error", runNext);
+          container.appendChild(script);
+        } else {
+          script.textContent = node.textContent || "";
+          container.appendChild(script);
+          runNext();
+        }
+      } else {
+        container.appendChild(node);
+        runNext();
+      }
+    };
+    runNext();
+  } catch (e) {
+    console.warn("Ad code injection failed:", e);
+  }
 }
 
 function renderFloatingAds(slotEl) {
@@ -1386,7 +1399,7 @@ function renderFloatingAds(slotEl) {
   getSlotAds("floating").forEach((ad) => {
     if (floatingInjected.has(ad.key)) return;
     floatingInjected.add(ad.key);
-    injectAdScripts(slotEl, ad);
+    injectAdCode(slotEl, ad.code || "");
     trackAdImpression(ad.key, "floating");
   });
 }
@@ -1422,7 +1435,7 @@ function renderAds() {
       unit.appendChild(tag);
       unit.appendChild(body);
       slotEl.appendChild(unit);
-      injectAdScripts(body, ad);
+      injectAdCode(body, ad.code || "");
       trackAdImpression(ad.key, slotId);
     });
   });
@@ -1432,8 +1445,7 @@ function persistAdsCache() {
   setStoredJson(CACHE_KEYS.ads, {
     initialized: adsState.initialized,
     maxPerSlot: adsState.maxPerSlot,
-    ads: adsState.ads,
-    slots: adsState.slots
+    ads: adsState.ads
   });
 }
 
@@ -1441,69 +1453,57 @@ function hydrateAdsFromCache() {
   const cached = getStoredJson(CACHE_KEYS.ads, null);
   if (cached && typeof cached === "object") {
     adsState.initialized = cached.initialized === true;
-    if (Number(cached.maxPerSlot) > 0) adsState.maxPerSlot = Math.min(Number(cached.maxPerSlot), 3);
+    if (Number(cached.maxPerSlot) > 0) adsState.maxPerSlot = Math.min(Number(cached.maxPerSlot), 5);
     if (Array.isArray(cached.ads)) adsState.ads = cached.ads;
-    if (cached.slots && typeof cached.slots === "object") adsState.slots = cached.slots;
   }
   renderAds();
 }
 
-let adsPollTimer = null;
-
-async function loadAds() {
-  if (!apiReady) return;
-  try {
-    const settings = await apiFetch("/v1/settings");
-    adsState.initialized = settings?.adsInitialized === true;
-    if (Number(settings?.adsMaxPerSlot) > 0) {
-      adsState.maxPerSlot = Math.min(Math.max(Math.round(Number(settings.adsMaxPerSlot)), 1), 3);
-    }
-    const slots = {};
-    const flat = [];
-    await Promise.all(AD_PLACEMENTS.map(async (slot) => {
-      try {
-        const data = await apiFetch(`/v1/ads?slot=${slot}`);
-        const items = (data?.items || []).map((a) => ({ ...a, placements: [slot] }));
-        slots[slot] = items;
-        flat.push(...items);
-      } catch {
-        slots[slot] = slots[slot] || [];
-      }
-    }));
-    adsState.slots = slots;
-    adsState.ads = flat;
-    adsConfigSettled = true;
-    persistAdsCache();
-    renderAds();
-  } catch (e) {
-    adsConfigSettled = true;
-    renderAds();
-    console.warn("Ads load error:", e);
-  }
-}
-
 function subscribeAds() {
-  if (adsSubscribed || !apiReady) return;
+  if (adsSubscribed || !firebaseReady) return;
   adsSubscribed = true;
-  hydrateAdsFromCache();
-  loadAds();
-  // §6: storefront polls apps + ads + settings every 5 min while visible,
-  // plus a refetch when the tab becomes visible again. No SSE.
-  if (!adsPollTimer) {
-    adsPollTimer = setInterval(() => {
-      if (!document.hidden) {
-        loadApps();
-        loadWebsiteSettings();
-        loadAds();
+
+  window._onValue(
+    window._ref(window._db, "settings/adsInitialized"),
+    (snap) => {
+      adsState.initialized = snap.exists() && snap.val() === true;
+      adsConfigSettled = true;
+      persistAdsCache();
+      renderAds();
+    },
+    (e) => {
+      adsConfigSettled = true;
+      renderAds();
+      console.warn("adsInitialized subscription error:", e);
+    }
+  );
+
+  window._onValue(
+    window._ref(window._db, "settings/adsMaxPerSlot"),
+    (snap) => {
+      const v = Number(snap.exists() ? snap.val() : 0);
+      adsState.maxPerSlot = Number.isFinite(v) && v > 0 ? Math.min(Math.round(v), 5) : 2;
+      persistAdsCache();
+      renderAds();
+    },
+    (e) => console.warn("adsMaxPerSlot subscription error:", e)
+  );
+
+  window._onValue(
+    window._ref(window._db, "ads"),
+    (snap) => {
+      const ads = [];
+      if (snap.exists()) {
+        snap.forEach((child) => {
+          ads.push({ key: child.key, ...child.val() });
+        });
       }
-    }, 5 * 60 * 1000);
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) {
-        loadApps();
-        loadAds();
-      }
-    });
-  }
+      adsState.ads = ads;
+      persistAdsCache();
+      renderAds();
+    },
+    (e) => console.warn("Ads subscription error:", e)
+  );
 }
 
 function getCardIconHtml(app, shellClass = "app-icon-shell", extraAttrs = "") {
@@ -1511,26 +1511,24 @@ function getCardIconHtml(app, shellClass = "app-icon-shell", extraAttrs = "") {
     return `
       <div class="${shellClass}">
         <img src="${escapeHtml(app.imageUrl)}" alt="${escapeHtml(app.name || "App")} icon" ${extraAttrs} onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';">
-        <span class="app-icon-fallback" style="display:none">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>
+        <span style="display:none">${escapeHtml(app.icon || "📱")}</span>
       </div>
     `;
   }
-  return `<div class="${shellClass}"><span class="app-icon-fallback">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span></div>`;
+  return `<div class="${shellClass}"><span>${escapeHtml(app.icon || "📱")}</span></div>`;
 }
 
 function ratingLabel(app) {
   const avg = getAverageRating(app);
-  return avg === null ? "New" : `${uiIcon("star", "ui-icon rating-star")} ${avg}`;
+  return avg === null ? "New" : `★ ${avg}`;
 }
 
 function getFeaturedApps(source = allApps) {
-  return [...getPublicApps(source)]
-    .sort((a, b) => {
-      const dl = (b.downloads || 0) - (a.downloads || 0);
-      if (dl !== 0) return dl;
-      return (getAverageRating(b) || 0) - (getAverageRating(a) || 0);
-    })
-    .slice(0, 4);
+  // Only apps the admin explicitly marked Featured. Never fill the
+  // section with non-featured apps.
+  return getPublicApps(source)
+    .filter((app) => app.featured === true)
+    .sort((a, b) => (Number(b.downloads) || 0) - (Number(a.downloads) || 0));
 }
 
 function getLatestApps(source = allApps, limit = 6) {
@@ -1638,14 +1636,10 @@ function renderHeroBanner(source = allApps) {
 
   // Top apps first → lowest apps later (auto slides through them)
   const publicSource = getPublicApps(source);
-  const explicit = publicSource.filter((app) => app.featured === true);
-  const fallback = publicSource.filter((app) => app.featured !== true);
-  const apps = [...explicit, ...fallback]
-    .sort((a, b) => {
-      const featuredDiff = Number(b.featured === true) - Number(a.featured === true);
-      if (featuredDiff) return featuredDiff;
-      return (Number(b.downloads) || 0) - (Number(a.downloads) || 0);
-    })
+  // Banner shows only admin-selected Featured apps.
+  const apps = publicSource
+    .filter((app) => app.featured === true)
+    .sort((a, b) => (Number(b.downloads) || 0) - (Number(a.downloads) || 0))
     .slice(0, 10);
 
   if (!apps.length) {
@@ -1660,21 +1654,25 @@ function renderHeroBanner(source = allApps) {
     return `
     <div class="banner-slide ${i === 0 ? "active" : ""}">
       <div class="banner-copy">
+        <span class="banner-badge">🔥 Featured App</span>
         <h2 class="banner-title">${escapeHtml(app.name)}</h2>
         <div class="banner-meta">
           <span>${ratingLabel(app)}</span>
-          <span>${formatNum(app.downloads || 0)} download${Number(app.downloads) === 1 ? "" : "s"}</span>
+          <span>${formatNum(app.downloads || 0)} downloads</span>
           <span>${escapeHtml(app.category || "App")}</span>
         </div>
-        <p class="banner-desc">${escapeHtml(truncateText(cleanDescriptionText(app.description) || "", 48))}</p>
-        
+        <p class="banner-desc">${escapeHtml((app.description || "Discover and download this app now.").slice(0, 150))}</p>
+        <a class="btn btn-ghost btn-sm" href="${escapeHtml(path)}" data-nav>Details</a>
       </div>
       <div class="banner-side">
         <div class="banner-icon-shell">
           ${app.imageUrl && app.imageUrl.startsWith("http")
-            ? `<img src="${escapeHtml(app.imageUrl)}" alt="${escapeHtml(app.name)} icon" width="64" height="64" loading="lazy" decoding="async" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"><span class="app-icon-fallback" style="display:none">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>`
-            : `<span class="app-icon-fallback">${uiIcon(isGameApp(app) ? "gamepad" : "smartphone", "ui-icon app-icon-fallback-svg")}</span>`}
+            ? `<img src="${escapeHtml(app.imageUrl)}" alt="${escapeHtml(app.name)} icon" width="64" height="64" loading="lazy" decoding="async" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"><span style="display:none">${escapeHtml(app.icon || "📱")}</span>`
+            : `<span>${escapeHtml(app.icon || "📱")}</span>`}
         </div>
+        ${hasLink
+          ? `<a class="btn btn-primary" href="${escapeHtml(app.link)}" data-download-key="${escapeHtml(String(app.key))}" data-download-url="${escapeHtml(app.link)}">Download</a>`
+          : `<button class="btn btn-primary" disabled>Download</button>`}
       </div>
     </div>`;
   };
@@ -1696,7 +1694,7 @@ function buildChipsHtml(containerPageKey, source) {
   return categories
     .map((category) => {
       const count = category === "All" ? source.length : source.filter((app) => (app.category || "Other") === category).length;
-      return `<button class="category-chip ${active === category ? "active" : ""}" onclick='setCategoryFilter(${toJsString(containerPageKey)}, ${toJsString(category)})'>${escapeHtml(category)}</button>`;
+      return `<button class="category-chip ${active === category ? "active" : ""}" onclick='setCategoryFilter(${toJsString(containerPageKey)}, ${toJsString(category)})'>${escapeHtml(category)} <span style="opacity:.75">(${count})</span></button>`;
     })
     .join("");
 }
@@ -1717,18 +1715,7 @@ function renderCategoryFilters(source = allApps) {
 
 function renderFeaturedGrid(source = allApps) {
   const grid = $("featuredGrid");
-  const section = $("featuredSection");
   if (!grid) return;
-
-  // With a tiny catalog the banner, Featured, Latest and All Apps would all
-  // repeat the same apps. Keep only the banner + All Apps until there are
-  // enough apps for the extra rails to add something.
-  const smallCatalog = getPublicApps(source).length <= 4;
-  if (section) section.classList.toggle("hidden", smallCatalog);
-  if (smallCatalog) {
-    grid.innerHTML = "";
-    return;
-  }
 
   const featured = getFeaturedApps(source);
   if (!featured.length) {
@@ -1747,11 +1734,11 @@ function renderFeaturedGrid(source = allApps) {
         </div>
         <div class="featured-copy">
           <h3>${escapeHtml(app.name)}</h3>
-          <p class="featured-desc">${escapeHtml(truncateText(cleanDescriptionText(app.description) || "No description available.", 120))}</p>
+          <p class="featured-desc">${escapeHtml((app.description || "No description available.").slice(0, 120))}${(app.description || "").length > 120 ? "…" : ""}</p>
         </div>
         <div class="featured-meta">
           <span>${ratingLabel(app)}</span>
-          <span>${formatNum(app.downloads || 0)} download${Number(app.downloads) === 1 ? "" : "s"}</span>
+          <span>${formatNum(app.downloads || 0)} downloads</span>
         </div>
       </a>`;
     })
@@ -1763,13 +1750,7 @@ function renderLatestGrid(source = allApps) {
   const section = $("latestSection");
   if (!grid || !section) return;
   const latest = getLatestApps(source, 6);
-  // Same small-catalog rule as Featured: Latest would just repeat All Apps.
-  const smallCatalog = getPublicApps(source).length <= 4;
-  section.classList.toggle("hidden", !latest.length || smallCatalog);
-  if (smallCatalog) {
-    grid.innerHTML = "";
-    return;
-  }
+  section.classList.toggle("hidden", !latest.length);
   grid.innerHTML = latest.map(cardHtmlFor).join("");
 }
 
@@ -1782,8 +1763,7 @@ function isPublicApp(app) {
 }
 
 function getPublicApps(source = allApps) {
-  // Oldest added first, newest last (Firebase push keys are chronological).
-  return (source || []).filter(isPublicApp).sort((a, b) => String(a.key).localeCompare(String(b.key)));
+  return (source || []).filter(isPublicApp);
 }
 
 function filterForCurrentViews() {
@@ -1805,7 +1785,7 @@ function renderApps(apps) {
     if (count) {
       count.textContent = publicCount
         ? apps.length === publicCount
-          ? `${apps.length} app${apps.length === 1 ? "" : "s"} available`
+          ? `${apps.length} apps available`
           : `Showing ${apps.length} of ${publicCount} apps`
         : "0 apps available";
     }
@@ -1840,7 +1820,7 @@ function renderGamesAppsPages() {
   if (gamesGrid) {
     const games = getPublicApps(allApps).filter(isGameApp).filter((a) => matchesCategory(a, categoryFilter.games));
     const gamesCount = $("gamesCount");
-    if (gamesCount) gamesCount.textContent = games.length ? `${games.length} game${games.length === 1 ? "" : "s"} available` : "";
+    if (gamesCount) gamesCount.textContent = games.length ? `${games.length} games available` : "";
     gamesGrid.innerHTML = games.length
       ? games.map(cardHtmlFor).join("")
       : '<div class="empty-state">No games yet. Admin can add some anytime.</div>';
@@ -1850,19 +1830,17 @@ function renderGamesAppsPages() {
   if (appsPageGrid) {
     const apps = getPublicApps(allApps).filter((app) => !isGameApp(app)).filter((a) => matchesCategory(a, categoryFilter.apps));
     const appsPageCount = $("appsPageCount");
-    if (appsPageCount) appsPageCount.textContent = apps.length ? `${apps.length} app${apps.length === 1 ? "" : "s"} available` : "";
+    if (appsPageCount) appsPageCount.textContent = apps.length ? `${apps.length} apps available` : "";
     appsPageGrid.innerHTML = apps.length
       ? apps.map(cardHtmlFor).join("")
       : '<div class="empty-state">No apps yet. Admin can add some anytime.</div>';
   }
 }
 
-let appsFetchInFlight = null;
-
-async function loadApps() {
+function loadApps() {
   if (allApps.length) renderApps(filterForCurrentViews());
 
-  if (!apiReady) {
+  if (!firebaseReady) {
     if (!allApps.length) {
       const cached = getCachedApps();
       if (cached.length) {
@@ -1874,15 +1852,25 @@ async function loadApps() {
     return;
   }
 
-  if (appsFetchInFlight) return appsFetchInFlight;
-  const grid = $("appsGrid");
-  if (grid && !allApps.length && $("homePage")?.classList.contains("active")) grid.innerHTML = skeletonCards(6);
+  if (appsSubscribed) {
+    renderApps(filterForCurrentViews());
+    return;
+  }
 
-  appsFetchInFlight = (async () => {
-    try {
-      allApps = await SayemApi.fetchAllApps();
+  const grid = $("appsGrid");
+  if (grid && !allApps.length && $("homePage")?.classList.contains("active")) grid.innerHTML = '<div class="spinner"></div>';
+
+  appsSubscribed = true;
+  window._onValue(
+    window._ref(window._db, "apps"),
+    (snap) => {
+      allApps = [];
       appsLoadFailed = false;
-      appsSubscribed = true;
+      if (snap.exists()) {
+        snap.forEach((child) => {
+          allApps.push({ key: child.key, ...child.val() });
+        });
+      }
       cacheApps(allApps);
       onAppsUpdated();
       scheduleAppsRender();
@@ -1892,9 +1880,11 @@ async function loadApps() {
         if (app) rerenderCurrentDetail({ keepScroll: true });
         else renderDetailNotFound(currentRoute.path.split("/")[2] || "", currentRoute.path.split("/")[1] || "app");
       }
-    } catch (error) {
+    },
+    (error) => {
+      appsSubscribed = false;
       appsLoadFailed = true;
-      console.error("Apps load error:", error);
+      console.error("Apps subscription error:", error);
       const cached = getCachedApps();
       if (cached.length) {
         allApps = cached;
@@ -1910,11 +1900,8 @@ async function loadApps() {
           renderDetailNotFound(slug, typeHint, true);
         }
       }
-    } finally {
-      appsFetchInFlight = null;
     }
-  })();
-  return appsFetchInFlight;
+  );
 }
 
 function filterApps() {
@@ -1935,8 +1922,24 @@ function setCategoryFilter(pageKey, category) {
 }
 window.setCategoryFilter = setCategoryFilter;
 
-// Auto-reports are a server-side side effect of C1 now — the client never
-// creates `reports` records directly. (addAutoReport removed.)
+async function addAutoReport(appName, userName, rating, comment) {
+  if (!firebaseReady) return;
+  try {
+    const newReportRef = window._push(window._ref(window._db, "reports"));
+    await window._set(newReportRef, {
+      username: userName,
+      email: currentUser ? currentUser.email : "",
+      subject: appName,
+      message: `${userName} gave ${rating} stars and commented: "${comment || "No comment"}"`,
+      timestamp: Date.now(),
+      userId: window._auth?.currentUser?.uid || "",
+      type: "auto_review",
+      source: "review_section"
+    });
+  } catch (e) {
+    console.error("Auto report error:", e);
+  }
+}
 
 // ============ APP DETAIL (shared renderer + dynamic SEO) ============
 
@@ -1963,16 +1966,11 @@ function openAppDetail(key, opts = {}) {
     pendingDetailTimer = null;
   }
 
-  // Own-review identity cannot be recovered from public data (reviews never
-  // carry userId): stars pre-fill works only from in-session state after the
-  // user submits a review in this session (see submitReview).
   let userReview = null;
   if (currentUser && currentUser.key) {
     userReview = getReviewList(app).find((r) => r.userId === currentUser.key) || null;
   }
-  selectedRatingValue = userReview
-    ? Number(userReview.rating) || 0
-    : (ownReviewByApp[key]?.rating || 0);
+  selectedRatingValue = userReview ? Number(userReview.rating) || 0 : 0;
 
   const vm = buildAppViewModel(app, {
     allApps,
@@ -1987,31 +1985,11 @@ function openAppDetail(key, opts = {}) {
   const content = $("appDetailPageContent");
   if (!content) return;
   content.innerHTML = renderAppDetailInner(vm);
-  void refreshDetailReviews(key);
 
   currentRoute = { kind: "detail", key, path: vm.path };
   showPage("appDetailPage");
   applyDetailMeta(vm);
 }
-// In-session own-review ratings (the backend never returns reviewer identity).
-const ownReviewByApp = {};
-
-/** Lazily load public reviews for a detail page (A2 ?include=reviews). */
-async function refreshDetailReviews(key) {
-  const app = allApps.find((a) => a.key === key);
-  if (!app || app._reviewsLoaded) return;
-  app._reviewsLoaded = true;
-  try {
-    const full = await SayemApi.fetchAppDetail(key);
-    if (!full) return;
-    const idx = allApps.findIndex((a) => a.key === key);
-    if (idx >= 0) {
-      allApps[idx] = { ...allApps[idx], reviews: full.reviews, rating: full.rating, ratingCount: full.ratingCount, _reviewsLoaded: true };
-    }
-    if (currentAppId === key && currentRoute.kind === "detail") rerenderCurrentDetail({ keepScroll: true });
-  } catch {}
-}
-
 // Legacy entry point → routes through the public URL so links stay shareable.
 window.openAppDetail = (key) => {
   const app = allApps.find((a) => a.key === key);
@@ -2022,7 +2000,7 @@ function openScreenshot(url) {
   if (!isSafeAssetUrl(url)) return;
   const lb = document.createElement("div");
   lb.className = "screenshot-lightbox";
-  lb.innerHTML = `<button class="screenshot-lightbox-close" aria-label="Close screenshot" onclick="this.parentElement.remove()">${uiIcon("close")}</button><img src="${escapeHtml(url)}" alt="Enlarged screenshot">`;
+  lb.innerHTML = `<button class="screenshot-lightbox-close" aria-label="Close screenshot" onclick="this.parentElement.remove()">✕</button><img src="${escapeHtml(url)}" alt="Enlarged screenshot">`;
   lb.onclick = (e) => {
     if (e.target === lb) lb.remove();
   };
@@ -2040,7 +2018,7 @@ function setRating(rating) {
 window.setRating = setRating;
 
 async function submitReview(appName) {
-  const authUid = auth?.currentUser?.uid || "";
+  const authUid = window._auth?.currentUser?.uid || "";
   if (!currentUser || !authUid || currentUser.uid !== authUid || currentUser.blocked === true) {
     toast("Please login to review — downloads stay open to everyone!", "error");
     showPage("authPage");
@@ -2058,37 +2036,44 @@ async function submitReview(appName) {
   }
 
   try {
-    // C1 upserts by the caller's uid server-side (no client-side lookup of
-    // existing reviews) and auto-reports server-side. Exactly-once via key.
-    const idemKey = newIdempotencyKey();
-    const res = await apiFetch(`/v1/apps/${encodeURIComponent(currentAppId)}/reviews`, {
-      method: "POST",
-      auth: "user",
-      idempotency: idemKey,
-      body: { rating: selectedRatingValue, comment, idempotencyKey: idemKey },
-    });
-    // In-session own-review state: the only way stars pre-fill after submit
-    // (public reviews never carry reviewer identity).
-    ownReviewByApp[currentAppId] = { rating: selectedRatingValue };
-    toast(res?.updated ? "Your review has been updated!" : "Review submitted! Thanks!", "success");
-    if ($("reviewText")) $("reviewText").value = "";
-    // Reload the app with fresh public reviews + aggregate.
-    try {
-      const full = await SayemApi.fetchAppDetail(currentAppId);
-      if (full) {
-        const idx = allApps.findIndex((a) => a.key === currentAppId);
-        if (idx >= 0) {
-          allApps[idx] = { ...allApps[idx], reviews: full.reviews, rating: full.rating, ratingCount: full.ratingCount, _reviewsLoaded: true };
-        }
+    const appRef = window._ref(window._db, `apps/${currentAppId}`);
+    const appSnap = await window._get(appRef);
+    const appData = appSnap.val();
+    const existingReviews = appData.reviews || {};
+    let existingReviewId = null;
+
+    for (const rid in existingReviews) {
+      if ((existingReviews[rid].userId === currentUser.key || existingReviews[rid].userId === currentUser.uid)) {
+        existingReviewId = rid;
+        break;
       }
-    } catch {}
+    }
+
+    if (existingReviewId) {
+      await window._update(window._ref(window._db, `apps/${currentAppId}/reviews/${existingReviewId}`), {
+        rating: selectedRatingValue,
+        comment,
+        date: Date.now(),
+        source: "review"
+      });
+      toast("Your review has been updated! ✅", "success");
+    } else {
+      await window._set(window._push(window._ref(window._db, `apps/${currentAppId}/reviews`)), {
+        userId: authUid,
+        username: currentUser.name,
+        rating: selectedRatingValue,
+        comment,
+        date: Date.now(),
+        source: "review"
+      });
+      toast("Review submitted! Thanks! 🎉", "success");
+    }
+
+    await addAutoReport(appName, currentUser.name, selectedRatingValue, comment);
+    if ($("reviewText")) $("reviewText").value = "";
+    loadApps();
     rerenderCurrentDetail({ keepScroll: true });
   } catch (e) {
-    if (e?.status === 401) {
-      toast("Please login to review — downloads stay open to everyone!", "error");
-      showPage("authPage");
-      return;
-    }
     toast(`Error: ${e.message}`, "error");
   }
 }
@@ -2096,60 +2081,27 @@ window.submitReview = submitReview;
 
 // ============ DOWNLOADS — open to guests (no login) ============
 
-/**
- * Download resolve (D1) — the backend owns counting (exactly once per
- * idempotency key, 60 s rapid-repeat dedup) and returns the stored URL.
- * The browser navigates ONLY when counted === true, using the returned URL.
- */
-async function resolveDownload(key, turnstileToken) {
-  const idemKey = newIdempotencyKey();
-  return apiFetch("/v1/downloads/resolve", {
-    method: "POST",
-    auth: "user",
-    idempotency: idemKey,
-    body: { appKey: key, idempotencyKey: idemKey, turnstileToken: turnstileToken || "", deviceId: (() => { let d = localStorage.getItem("swsDeviceId"); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()); localStorage.setItem("swsDeviceId", d); } return d; })() },
-  });
-}
-
-const TURNSTILE_SITE_KEY = "0x4AAAAAAHFPruW0uvQ4P9cY";
-function turnstileVerify() {
-  return new Promise((resolve) => {
-    let overlay = document.getElementById("turnstileOverlay");
-    if (!overlay) {
-      overlay = document.createElement("div");
-      overlay.id = "turnstileOverlay";
-      overlay.innerHTML = '<div class="turnstile-box"><p>One quick check</p><div id="turnstileWidget"></div></div>';
-      document.body.appendChild(overlay);
-    }
-    overlay.classList.add("show");
-    const done = (token) => { overlay.classList.remove("show"); resolve(token); };
-    const render = () => {
-      const el = overlay.querySelector("#turnstileWidget");
-      el.innerHTML = "";
-      window.turnstile.render(el, { sitekey: TURNSTILE_SITE_KEY, theme: "auto", appearance: "interaction-only", callback: done, "error-callback": () => done(null), "before-interactive-callback": () => overlay.classList.add("interactive"), "after-interactive-callback": () => overlay.classList.remove("interactive") });
-    };
-    if (window.turnstile) render();
-    else {
-      const sc = document.createElement("script");
-      sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      sc.onload = render; sc.onerror = () => done(null);
-      document.head.appendChild(sc);
-    }
-  });
+async function incrementDownloadCounter(key) {
+  try {
+    const counterRef = window._ref(window._db, `apps/${key}/downloads`);
+    await window._runTransaction(counterRef, (currentValue) => (Number(currentValue) || 0) + 1);
+  } catch (e) {
+    console.warn("Download counter update failed:", e);
+  }
 }
 
 /**
  * Single download hand-off core used by every Download control on the site
  * (home banner, app/game cards, detail page). Behaviour:
- *   • refuses an unsafe caller-supplied URL outright (never javascript:/data:)
- *   • resolves the download through the backend (D1) — counting is owned there
- *   • hands the browser the returned URL in the SAME tab (no target=_blank,
- *     no proxy): Chrome/Android starts the APK download from the raw URL
+ *   • validates the stored direct URL (GitHub Raw APK) — never javascript:/data:
+ *   • increments the app counter exactly once per genuine click
+ *   • hands the browser the URL in the SAME tab (no target=_blank, no proxy):
+ *     Chrome/Android starts the APK download from the raw URL directly
  *   • guests included — downloads never require login
  */
 async function performDownloadHandoff(key, link, event) {
   const url = String(link || "").trim();
-  if (url && !isSafeDownloadUrl(url)) {
+  if (!isSafeDownloadUrl(url)) {
     if (event) event.preventDefault();
     toast("This download link is not available yet.", "error");
     return false;
@@ -2157,30 +2109,14 @@ async function performDownloadHandoff(key, link, event) {
   const modifier = event && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
   if (modifier) return true; // browser-managed tab: not our download action
 
+  // Keep the download flow instant: stop the native anchor navigation,
+  // then redirect the current tab straight to the GitHub Raw URL.
+  // Counter tracking is best-effort and must never block the APK hand-off.
   if (event) event.preventDefault();
-  const btn = event && event.target && event.target.closest ? event.target.closest("a[data-download-key], button") : null;
-  const btnHtml = btn ? btn.innerHTML : "";
-  if (btn) { btn.innerHTML = "Download starting..."; btn.style.pointerEvents = "none"; btn.style.opacity = ".75"; }
-  const restoreBtn = () => { if (btn) { btn.innerHTML = btnHtml; btn.style.pointerEvents = ""; btn.style.opacity = ""; } };
-  const tsToken = await turnstileVerify();
-  if (!tsToken) { restoreBtn(); toast("Verification failed. Try again.", "error"); return false; }
-  try {
-    const res = await resolveDownload(key, tsToken);
-    if (!res?.counted || !res?.url || !isSafeDownloadUrl(res.url)) {
-      restoreBtn();
-      toast("This download link is not available yet.", "error");
-      return false;
-    }
-    toast("Download started!", "success");
-    setTimeout(restoreBtn, 2500);
-    window.location.assign(res.url);
-    return true;
-  } catch (e) {
-    restoreBtn();
-    console.warn("Download resolve failed:", e);
-    toast("Download is unavailable right now. Please try again.", "error");
-    return false;
-  }
+  toast("Download started! 🚀", "success");
+  void incrementDownloadCounter(key).catch(() => {});
+  window.location.assign(url);
+  return true;
 }
 
 /** Delegated click handler for every [data-download-key] anchor. */
@@ -2201,22 +2137,13 @@ window.handleDownloadClick = handleDownloadClick;
 /** Legacy programmatic download (kept for compatibility) — guests allowed. */
 async function downloadApp(key, link) {
   const url = String(link || "").trim();
-  if (url && !isSafeDownloadUrl(url)) {
+  if (!isSafeDownloadUrl(url)) {
     toast("This download link is not available yet.", "error");
     return;
   }
-  try {
-    const res = await resolveDownload(key);
-    if (!res?.counted || !res?.url || !isSafeDownloadUrl(res.url)) {
-      toast("This download link is not available yet.", "error");
-      return;
-    }
-    toast("Download started!", "success");
-    window.location.assign(res.url);
-  } catch (e) {
-    console.warn("Download resolve failed:", e);
-    toast("Download is unavailable right now. Please try again.", "error");
-  }
+  toast("Download started! 🚀", "success");
+  void incrementDownloadCounter(key).catch(() => {});
+  window.location.assign(url);
 }
 window.downloadApp = downloadApp;
 
@@ -2243,7 +2170,7 @@ function closeReportM(e) {
 window.closeReportM = closeReportM;
 
 async function sendReport() {
-  const authUid = auth?.currentUser?.uid || "";
+  const authUid = window._auth?.currentUser?.uid || "";
   if (!currentUser || !authUid || currentUser.uid !== authUid || currentUser.blocked === true) {
     closeModal("reportOverlay");
     toast("Please login to submit a report.", "error");
@@ -2260,22 +2187,24 @@ async function sendReport() {
     toast("Please keep the subject under 200 and message under 5000 characters.", "error");
     return;
   }
-  if (!apiReady) {
+  if (!firebaseReady) {
     toast("Connecting...", "info");
     return;
   }
 
   try {
-    // C3: identity comes from the verified token/profile server-side,
-    // never from the request body.
-    const idemKey = newIdempotencyKey();
-    await apiFetch("/v1/reports", {
-      method: "POST",
-      auth: "user",
-      idempotency: idemKey,
-      body: { subject: sub, message: msg, idempotencyKey: idemKey },
+    const newRef = window._push(window._ref(window._db, "reports"));
+    await window._set(newRef, {
+      username: currentUser.name,
+      email: currentUser.email || "",
+      userId: currentUser.uid || currentUser.key || "",
+      subject: sub,
+      message: msg,
+      timestamp: Date.now(),
+      type: "report_us",
+      source: "report_us"
     });
-    toast("Report submitted!", "success");
+    toast("Report submitted! 🙏", "success");
     if ($("rSubject")) $("rSubject").value = "";
     if ($("rMsg")) $("rMsg").value = "";
     closeModal("reportOverlay");
@@ -2315,7 +2244,7 @@ function applyTheme(theme, persist = true) {
   }
   const toggleBtn = $("themeToggle");
   if (toggleBtn) {
-    toggleBtn.innerHTML = navIcon(finalTheme === "dark" ? "sun" : "moon");
+    toggleBtn.innerHTML = `<img src="/icons/${finalTheme === "dark" ? "sun.gif" : "night.gif"}" alt="" width="20" height="20" class="ui-gif-icon">`;
     toggleBtn.setAttribute("aria-label", finalTheme === "dark" ? "Switch to light mode" : "Switch to dark mode");
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -2331,11 +2260,9 @@ window.toggleTheme = toggleTheme;
 // ============ UPDATE CHECKING (future Android app only) ============
 // WEBSITE UPDATE UI = NONE. The catalog never renders update banners/modals.
 // ANDROID APP UPDATE CHECK = GET /api/app-update?packageName=…&versionCode=…
-// which delegates to the backend (A4, GET /v1/app-update) — the backend
-// compares latestVersionCode > installedVersionCode and returns the
-// result; the browser never reads the app catalog/database itself.
-// The helper below is a thin client of that API, kept for
-// tests/compatibility.
+// which reads Firebase `apps` and applies the single comparison rule
+// (latestVersionCode > installedVersionCode). The helper below is a thin
+// client of that API, kept for tests/compatibility.
 
 window.SayemWebStore = {
   version: "4.2.0",
@@ -2360,13 +2287,13 @@ function setupGlobalEvents() {
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredInstallPrompt = event;
-    localStorage.removeItem(CACHE_KEYS.installDismissed);
+    sessionStorage.removeItem(CACHE_KEYS.installDismissed);
     updateInstallUI();
   });
 
   window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
-    localStorage.setItem(CACHE_KEYS.installDismissed, String(Date.now()));
+    sessionStorage.setItem(CACHE_KEYS.installDismissed, "1");
     updateInstallUI();
     toast(`${getSiteName()} installed successfully!`, "success");
   });
@@ -2449,33 +2376,24 @@ function initShell() {
   }, 1800);
 }
 
-function onApiReady() {
-  apiReady = true;
-  console.log("Backend API connected");
+function onFirebaseReady() {
+  firebaseReady = true;
+  console.log("Firebase connected ✅");
   loadApps();
   loadWebsiteSettings();
   subscribeAds();
-  if (auth?.currentUser) void syncAuthProfile(auth.currentUser);
+  if (window._auth?.currentUser) void syncAuthProfile(window._auth.currentUser);
 }
 
-onAuthStateChanged(auth, async (authUser) => {
+onAuthStateChanged(window._auth, async (authUser) => {
   if (authUser) {
-    try { idTokenCache = await authUser.getIdToken(); } catch {}
-    if (apiReady) await syncAuthProfile(authUser);
-  } else if (currentUser?.uid || window.__savedSessionHint) {
-    idTokenCache = null;
+    if (firebaseReady) await syncAuthProfile(authUser);
+  } else if (currentUser?.uid) {
     clearSession();
   }
 });
 
-window.__pageLoadedAt = Date.now();
-initShell();
-onApiReady();
+window.addEventListener("firebaseReady", onFirebaseReady);
 
-window.toggleMeetDeveloper = function () {
-  const box = document.getElementById("meetDeveloper");
-  const btn = document.getElementById("meetDevBtn");
-  if (!box) return;
-  const show = box.classList.toggle("hidden") === false;
-  if (btn) btn.textContent = show ? "Hide Developer Info" : "Meet the Developer";
-};
+initShell();
+window.dispatchEvent(new Event("firebaseReady"));
