@@ -2107,7 +2107,7 @@ async function resolveDownload(key, turnstileToken) {
     method: "POST",
     auth: "user",
     idempotency: idemKey,
-    body: { appKey: key, idempotencyKey: idemKey, turnstileToken: turnstileToken || "" },
+    body: { appKey: key, idempotencyKey: idemKey, turnstileToken: turnstileToken || "", deviceId: (() => { let d = localStorage.getItem("swsDeviceId"); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()); localStorage.setItem("swsDeviceId", d); } return d; })() },
   });
 }
 
