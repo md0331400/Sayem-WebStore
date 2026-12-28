@@ -2158,18 +2158,25 @@ async function performDownloadHandoff(key, link, event) {
   if (modifier) return true; // browser-managed tab: not our download action
 
   if (event) event.preventDefault();
+  const btn = event && event.target && event.target.closest ? event.target.closest("a[data-download-key], button") : null;
+  const btnHtml = btn ? btn.innerHTML : "";
+  if (btn) { btn.innerHTML = "Download starting..."; btn.style.pointerEvents = "none"; btn.style.opacity = ".75"; }
+  const restoreBtn = () => { if (btn) { btn.innerHTML = btnHtml; btn.style.pointerEvents = ""; btn.style.opacity = ""; } };
   const tsToken = await turnstileVerify();
-  if (!tsToken) { toast("Verification cancelled.", "error"); return false; }
+  if (!tsToken) { restoreBtn(); toast("Verification failed. Try again.", "error"); return false; }
   try {
     const res = await resolveDownload(key, tsToken);
     if (!res?.counted || !res?.url || !isSafeDownloadUrl(res.url)) {
+      restoreBtn();
       toast("This download link is not available yet.", "error");
       return false;
     }
     toast("Download started!", "success");
+    setTimeout(restoreBtn, 2500);
     window.location.assign(res.url);
     return true;
   } catch (e) {
+    restoreBtn();
     console.warn("Download resolve failed:", e);
     toast("Download is unavailable right now. Please try again.", "error");
     return false;

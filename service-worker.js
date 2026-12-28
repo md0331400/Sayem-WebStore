@@ -1,8 +1,8 @@
 // Service worker — Sayem WebStore PWA
 // Cache version bumped for the backend-migration release so every client
 // picks up the new shell, api-client.js and attribution.js immediately.
-const STATIC_CACHE = 'sayem-static-v57';
-const RUNTIME_CACHE = 'sayem-runtime-v57';
+const STATIC_CACHE = 'sayem-static-v58';
+const RUNTIME_CACHE = 'sayem-runtime-v58';
 const CORE_ASSETS = [
   './',
   './index.html',
