@@ -1,14 +1,15 @@
 // Service worker — Sayem WebStore PWA
-// Cache version bumped for the v4.1 SEO/router release so every client
-// picks up the new shell, seo-utils.js and attribution.js immediately.
-const STATIC_CACHE = 'sayem-static-v20';
-const RUNTIME_CACHE = 'sayem-runtime-v20';
+// Cache version bumped for the backend-migration release so every client
+// picks up the new shell, api-client.js and attribution.js immediately.
+const STATIC_CACHE = 'sayem-static-v60';
+const RUNTIME_CACHE = 'sayem-runtime-v60';
 const CORE_ASSETS = [
   './',
   './index.html',
   './404.html',
   './style.css',
   './app.js',
+  './api-client.js',
   './seo-utils.js',
   './attribution.js',
   './manifest.json',
@@ -21,19 +22,9 @@ const CORE_ASSETS = [
   './icons/favicon-16.png'
 ];
 
-const EXTERNAL_ASSETS = [
-  'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js',
-  'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js',
-  'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'
-];
-
 function isBypassRequest(url) {
   return (
-    url.hostname.includes("firebasedatabase.app") ||
-    url.hostname.includes("firebaseio.com") ||
-    url.hostname.includes("api.ipify.org") ||
     url.hostname.includes("effectivecpmnetwork.com") ||
-    url.hostname.includes("googleapis.com") ||
     // APK binaries live on GitHub Raw: the PWA must never intercept, cache,
     // clone or proxy them (download hand-off stays a plain browser download).
     url.hostname.includes("githubusercontent.com") ||
@@ -57,13 +48,6 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(STATIC_CACHE);
     await cache.addAll(CORE_ASSETS);
-
-    await Promise.allSettled(EXTERNAL_ASSETS.map(async (url) => {
-      const response = await fetch(url);
-      if (response.ok || response.type === 'opaque') {
-        await cache.put(url, response.clone());
-      }
-    }));
 
     await self.skipWaiting();
   })());
@@ -89,11 +73,18 @@ self.addEventListener('fetch', (event) => {
   if (!url.protocol.startsWith('http')) return;
   if (isBypassRequest(url)) return;
 
+  // Only handle same-origin requests. Third-party scripts (the Firebase
+  // Auth SDK from gstatic, ad scripts) must load directly: if the worker's
+  // own fetch cannot reach the CDN, intercepting them breaks module
+  // evaluation for the whole app (and cached third-party responses are
+  // never reused here anyway).
+  if (url.origin !== self.location.origin) return;
+
   // Admin panel must always come straight from the network —
   // never serve the storefront shell for /admin navigations.
   if (url.origin === self.location.origin && url.pathname.startsWith('/admin')) return;
 
-  // Sitemap is generated server-side from live Firebase data —
+  // Sitemap is generated server-side from live backend data —
   // never serve a stale cached copy to crawlers.
   if (url.origin === self.location.origin && (url.pathname === '/sitemap.xml' || url.pathname.startsWith('/api/'))) return;
 
