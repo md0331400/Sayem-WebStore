@@ -3603,3 +3603,9 @@ textarea:focus-visible,
 .turnstile-box { background: var(--card, #171310); color: var(--text, #fff); border: 1px solid var(--border, #333); border-radius: 18px; padding: 22px; text-align: center; max-width: calc(100vw - 32px); }
 .turnstile-box p { margin: 0 0 14px; font-weight: 700; }
 #turnstileCancel { margin-top: 14px; padding: 9px 22px; border-radius: 999px; border: 1px solid var(--border, #333); background: transparent; color: inherit; cursor: pointer; }
+
+/* Verify popup only when checkbox is actually needed */
+#turnstileOverlay.show { display: flex; background: transparent; backdrop-filter: none; pointer-events: none; }
+#turnstileOverlay.show .turnstile-box { display: none; }
+#turnstileOverlay.show.interactive { background: rgba(0,0,0,.62); backdrop-filter: blur(4px); pointer-events: auto; }
+#turnstileOverlay.show.interactive .turnstile-box { display: block; }

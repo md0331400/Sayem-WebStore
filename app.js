@@ -2118,16 +2118,15 @@ function turnstileVerify() {
     if (!overlay) {
       overlay = document.createElement("div");
       overlay.id = "turnstileOverlay";
-      overlay.innerHTML = '<div class="turnstile-box"><p>One quick check</p><div id="turnstileWidget"></div><button type="button" id="turnstileCancel">Cancel</button></div>';
+      overlay.innerHTML = '<div class="turnstile-box"><p>One quick check</p><div id="turnstileWidget"></div></div>';
       document.body.appendChild(overlay);
     }
     overlay.classList.add("show");
     const done = (token) => { overlay.classList.remove("show"); resolve(token); };
-    overlay.querySelector("#turnstileCancel").onclick = () => done(null);
     const render = () => {
       const el = overlay.querySelector("#turnstileWidget");
       el.innerHTML = "";
-      window.turnstile.render(el, { sitekey: TURNSTILE_SITE_KEY, theme: "auto", appearance: "interaction-only", callback: done, "error-callback": () => done(null) });
+      window.turnstile.render(el, { sitekey: TURNSTILE_SITE_KEY, theme: "auto", appearance: "interaction-only", callback: done, "error-callback": () => done(null), "before-interactive-callback": () => overlay.classList.add("interactive"), "after-interactive-callback": () => overlay.classList.remove("interactive") });
     };
     if (window.turnstile) render();
     else {
