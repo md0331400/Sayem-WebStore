@@ -1837,71 +1837,52 @@ function renderGamesAppsPages() {
   }
 }
 
-function loadApps() {
+async function loadApps() {
   if (allApps.length) renderApps(filterForCurrentViews());
-
-  if (!firebaseReady) {
-    if (!allApps.length) {
-      const cached = getCachedApps();
-      if (cached.length) {
-        allApps = cached;
-        onAppsUpdated();
-        renderApps(filterForCurrentViews());
-      }
-    }
-    return;
-  }
-
-  if (appsSubscribed) {
-    renderApps(filterForCurrentViews());
-    return;
-  }
+  if (appsSubscribed) return;
+  appsSubscribed = true;
 
   const grid = $("appsGrid");
   if (grid && !allApps.length && $("homePage")?.classList.contains("active")) grid.innerHTML = '<div class="spinner"></div>';
 
-  appsSubscribed = true;
-  window._onValue(
-    window._ref(window._db, "apps"),
-    (snap) => {
-      allApps = [];
-      appsLoadFailed = false;
-      if (snap.exists()) {
-        snap.forEach((child) => {
-          allApps.push({ key: child.key, ...child.val() });
-        });
-      }
-      cacheApps(allApps);
+  // Apps come from the backend API. Direct RTDB reads are deny-all, so a
+  // Firebase subscription can never load the catalogue for fresh visitors.
+  try {
+    const res = await fetch("https://apiamisayem.vercel.app/v1/apps?limit=100", {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) throw new Error(`apps API ${res.status}`);
+    const data = await res.json();
+    const items = Array.isArray(data.items) ? data.items : [];
+    allApps = items.map((app) => ({
+      ...app,
+      link: app.downloadUrl || app.link || "",
+      size: app.fileSize || app.size || "",
+      version: app.versionName || app.version || "",
+    }));
+    appsLoadFailed = false;
+    cacheApps(allApps);
+    onAppsUpdated();
+    scheduleAppsRender();
+    if (currentRoute.kind === "detail" && currentAppId) {
+      const app = allApps.find((a) => a.key === currentAppId);
+      if (app) rerenderCurrentDetail({ keepScroll: true });
+      else renderDetailNotFound(currentRoute.path.split("/")[2] || "", currentRoute.path.split("/")[1] || "app");
+    }
+  } catch (error) {
+    appsSubscribed = false;
+    appsLoadFailed = true;
+    console.error("Apps load error:", error);
+    const cached = getCachedApps();
+    if (cached.length) {
+      allApps = cached;
       onAppsUpdated();
       scheduleAppsRender();
-      // A detail route may still be waiting for the catalog (or need a re-render with live data)
-      if (currentRoute.kind === "detail" && currentAppId) {
-        const app = allApps.find((a) => a.key === currentAppId);
-        if (app) rerenderCurrentDetail({ keepScroll: true });
-        else renderDetailNotFound(currentRoute.path.split("/")[2] || "", currentRoute.path.split("/")[1] || "app");
-      }
-    },
-    (error) => {
-      appsSubscribed = false;
-      appsLoadFailed = true;
-      console.error("Apps subscription error:", error);
-      const cached = getCachedApps();
-      if (cached.length) {
-        allApps = cached;
-        onAppsUpdated();
-        scheduleAppsRender();
-        toast("Showing cached apps while live sync is unavailable.", "info", 3600);
-      } else {
-        if (grid) grid.innerHTML = '<div class="empty-state">Unable to load apps right now.</div>';
-        refreshPendingDetailRoute();
-        if (pendingDetailRoute) {
-          const { slug, typeHint } = pendingDetailRoute;
-          pendingDetailRoute = null;
-          renderDetailNotFound(slug, typeHint, true);
-        }
-      }
+      toast("Showing cached apps while live sync is unavailable.", "info", 3600);
+    } else if (grid) {
+      grid.innerHTML = '<div class="empty-state">Unable to load apps right now.</div>';
     }
-  );
+  }
 }
 
 function filterApps() {
