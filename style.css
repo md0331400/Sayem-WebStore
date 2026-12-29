@@ -3675,3 +3675,16 @@ textarea:focus-visible,
 @media (max-width: 640px) {
   .apps-grid, .apps-grid:has(> :only-child) { grid-template-columns: repeat(3, minmax(0,1fr)) !important; }
 }
+
+/* Featured card fixed: big centered icon, name below, like app cards */
+.featured-card {
+  flex: 0 0 148px; min-height: 168px; padding: 16px 10px 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px;
+}
+.featured-top { display: flex; justify-content: center; width: 100%; }
+.featured-icon { width: 84px !important; height: 84px !important; border-radius: 22%; margin: 0 auto; }
+.featured-icon img { width: 100%; height: 100%; object-fit: cover; }
+.featured-copy { width: 100%; text-align: center; }
+.featured-copy h3 { text-align: center; margin: 0; }
+@media (min-width: 641px) { .featured-card { flex-basis: 168px; min-height: 188px; } .featured-icon { width: 96px !important; height: 96px !important; } }
+@media (min-width: 1024px) { .featured-card { flex-basis: 178px; } }
