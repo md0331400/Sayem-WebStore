@@ -3733,3 +3733,11 @@ textarea:focus-visible,
 @media (min-width: 641px) { .featured-card { min-height: 152px !important; } .featured-desc { -webkit-line-clamp: 3; } }
 @media (min-width: 1024px) { .featured-card { min-height: 158px !important; } }
 .featured-desc { text-overflow: ellipsis; }
+
+/* All Apps: no card background, icon + name only */
+.app-card, [data-theme="dark"] .app-card,
+.app-card:hover, .app-card:focus-visible,
+[data-theme="dark"] .app-card:hover, [data-theme="dark"] .app-card:focus-visible {
+  background: transparent !important; border: none !important; box-shadow: none !important;
+}
+.app-card::before, .app-card::after, .app-card-bg { display: none !important; }
