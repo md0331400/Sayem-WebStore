@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signInWithCustomToken, sendPasswordResetEmail, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { SayemApi, apiFetch, newIdempotencyKey, defaultSocialBarAd } from "./api-client.js";
+import { SayemApi, apiFetch, newIdempotencyKey } from "./api-client.js";
 import {
   SITE_ORIGIN,
   SITE_NAME_DEFAULT,
@@ -1325,7 +1325,7 @@ const AD_PLACEMENTS = ["home_top", "home_mid", "home_bottom", "games_top", "apps
 // Fallback ad shown until the backend reports adsInitialized
 // (keeps the previously hard-coded social bar running). Represented in the
 // backend's structured shape: scripts[], never raw code.
-const DEFAULT_ADS = [defaultSocialBarAd()];
+const DEFAULT_ADS = []; // no hardcoded ads: only Admin Panel ads show
 
 let adsState = {
   initialized: false,

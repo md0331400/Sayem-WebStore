@@ -282,16 +282,6 @@ export function renderAdScripts(container, ad) {
 }
 
 /** Fallback social-bar ad (only while the backend says ads are not initialized). */
-export function defaultSocialBarAd() {
-  return {
-    key: "default_social_bar",
-    name: "Social Bar",
-    scripts: [{ src: "https://pl30953956.effectivecpmnetwork.com/6b/e0/7d/6be07d26bb1585e42fa3eafbebc5a187.js", attrs: {} }],
-    placements: ["floating"],
-    enabled: true,
-    builtin: true,
-  };
-}
 
 export const SayemApi = {
   getApiBase,
@@ -308,7 +298,6 @@ export const SayemApi = {
   fetchAppDetail,
   fetchAppReviews,
   renderAdScripts,
-  defaultSocialBarAd,
   AD_PLACEMENTS,
 };
 
