@@ -1735,11 +1735,10 @@ function renderFeaturedGrid(source = allApps) {
       <a class="featured-card${bg ? " has-bg" : ""}" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
         ${bg ? `<img class="featured-bg" src="${escapeHtml(bg)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : '<span class="featured-glow" aria-hidden="true"></span>'}
         <div class="featured-top">
-          ${getCardIconHtml(app, "featured-icon", 'width="64" height="64" loading="lazy" decoding="async"')}
-        </div>
-        <div class="featured-copy">
+          ${getCardIconHtml(app, "featured-icon", 'width="48" height="48" loading="lazy" decoding="async"')}
           <h3>${escapeHtml(app.name)}</h3>
         </div>
+        <p class="featured-desc">${escapeHtml(String(app.description || "").replace(/[#*>`]/g, "").slice(0, 90))}</p>
       </a>`;
     })
     .join("");
