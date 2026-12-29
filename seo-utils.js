@@ -422,11 +422,12 @@ export function appCardHtml(app, path) {
   const avg = getAverageRating(app);
   const ratingLabel =
     avg === null ? '<span class="rating-new">New</span>' : `${uiIcon("star", "ui-icon rating-star")} ${avg}`;
-  const bg = isSafeAssetUrl(app.backgroundImageUrl) ? app.backgroundImageUrl : "";
-  const version = app.versionName ? `v${escapeHtml(app.versionName)}` : "";
+  // All Apps: no background image (featured only). Red NEW badge for
+  // 7 days after the app is ADDED (createdAt) — edits never bring it back.
+  const isNew = Number(app.createdAt) > 0 && (Date.now() - Number(app.createdAt)) < 7 * 24 * 60 * 60 * 1000;
   return `
-    <a class="app-card${bg ? " has-bg" : ""}" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
-      ${bg ? `<img class="app-card-bg" src="${escapeHtml(bg)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+    <a class="app-card" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
+      ${isNew ? '<span class="new-badge">NEW</span>' : ""}
       <span class="app-card-glow" aria-hidden="true"></span>
       <div class="app-card-art">
         ${iconHtml(app, "app-icon-shell", 'width="88" height="88" loading="lazy" decoding="async"')}

@@ -3633,3 +3633,45 @@ textarea:focus-visible,
 @media (min-width: 1024px) {
   .app-name, .featured-copy h3 { font-size: .88rem; }
 }
+
+/* NEW badge, featured swipe row, responsive grids */
+.app-card { position: relative; }
+.new-badge {
+  position: absolute; top: 8px; right: 8px; z-index: 3;
+  background: #e11d2e; color: #fff; font-size: .62rem; font-weight: 800;
+  letter-spacing: .06em; padding: 3px 7px; border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(225,29,46,.45);
+}
+.featured-grid {
+  display: flex !important; gap: 14px; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 14px; scrollbar-width: none;
+}
+.featured-grid::-webkit-scrollbar { display: none; }
+.featured-card {
+  position: relative; flex: 0 0 148px; scroll-snap-align: start;
+  overflow: hidden; text-align: center; isolation: isolate;
+}
+.featured-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.featured-card.has-bg::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, transparent 35%, rgba(0,0,0,.62) 100%);
+}
+.featured-card.has-bg h3 { color: #fff; }
+.featured-glow {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 90% 70% at 50% 38%, rgba(255,138,42,.34), transparent 70%);
+  animation: cardLight 4.5s ease-in-out infinite alternate;
+}
+.featured-top { justify-content: center; }
+@media (min-width: 641px) and (max-width: 1023px) {
+  .apps-grid, .apps-grid:has(> :only-child) { grid-template-columns: repeat(4, minmax(0,1fr)) !important; gap: 18px 14px; }
+  .featured-card { flex-basis: 168px; }
+}
+@media (min-width: 1024px) {
+  .apps-grid, .apps-grid:has(> :only-child) { grid-template-columns: repeat(6, minmax(0,1fr)) !important; }
+  .featured-card { flex-basis: 178px; }
+}
+@media (max-width: 640px) {
+  .apps-grid, .apps-grid:has(> :only-child) { grid-template-columns: repeat(3, minmax(0,1fr)) !important; }
+}

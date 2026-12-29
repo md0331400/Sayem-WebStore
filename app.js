@@ -1730,11 +1730,12 @@ function renderFeaturedGrid(source = allApps) {
   grid.innerHTML = featured
     .map((app) => {
       const path = getAppPath(app, slugIndex);
+      const bg = app.backgroundImageUrl && /^https:\/\//.test(app.backgroundImageUrl) ? app.backgroundImageUrl : "";
       return `
-      <a class="featured-card" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
+      <a class="featured-card${bg ? " has-bg" : ""}" href="${escapeHtml(path)}" data-nav aria-label="${escapeHtml(app.name || "App")} — view details">
+        ${bg ? `<img class="featured-bg" src="${escapeHtml(bg)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : '<span class="featured-glow" aria-hidden="true"></span>'}
         <div class="featured-top">
-          ${getCardIconHtml(app, "featured-icon", 'width="44" height="44" loading="lazy" decoding="async"')}
-          <span class="chip">${escapeHtml(app.category || "App")}</span>
+          ${getCardIconHtml(app, "featured-icon", 'width="64" height="64" loading="lazy" decoding="async"')}
         </div>
         <div class="featured-copy">
           <h3>${escapeHtml(app.name)}</h3>
@@ -1748,6 +1749,8 @@ function renderLatestGrid(source = allApps) {
   const grid = $("latestGrid");
   const section = $("latestSection");
   if (!grid || !section) return;
+  // No separate New apps section: new apps get a NEW badge in All Apps.
+  section.classList.add("hidden"); grid.innerHTML = ""; return;
   const latest = getLatestApps(source, 6);
   // Same small-catalog rule as Featured: Latest would just repeat All Apps.
   const smallCatalog = getPublicApps(source).length <= 4;
