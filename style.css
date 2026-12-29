@@ -3718,3 +3718,12 @@ textarea:focus-visible,
 .featured-grid { align-items: stretch; }
 .featured-card { flex: 0 0 auto !important; width: 272px; min-width: 272px; max-width: 272px; }
 @media (min-width: 641px) { .featured-card { width: 340px; min-width: 340px; max-width: 340px; } }
+
+/* Featured taller on tablet/desktop, not flattened */
+@media (min-width: 641px) {
+  .featured-card { min-height: 196px !important; padding: 22px !important; gap: 14px !important; }
+  .featured-desc { -webkit-line-clamp: 3; font-size: .9rem; }
+}
+@media (min-width: 1024px) {
+  .featured-card { width: 380px; min-width: 380px; max-width: 380px; min-height: 210px !important; }
+}
