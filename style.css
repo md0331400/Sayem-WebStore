@@ -3727,3 +3727,9 @@ textarea:focus-visible,
 @media (min-width: 1024px) {
   .featured-card { width: 380px; min-width: 380px; max-width: 380px; min-height: 210px !important; }
 }
+
+/* Featured: no empty bottom, description ellipsis */
+.featured-card { min-height: 0 !important; }
+@media (min-width: 641px) { .featured-card { min-height: 152px !important; } .featured-desc { -webkit-line-clamp: 3; } }
+@media (min-width: 1024px) { .featured-card { min-height: 158px !important; } }
+.featured-desc { text-overflow: ellipsis; }

@@ -1738,7 +1738,7 @@ function renderFeaturedGrid(source = allApps) {
           ${getCardIconHtml(app, "featured-icon", 'width="48" height="48" loading="lazy" decoding="async"')}
           <h3>${escapeHtml(app.name)}</h3>
         </div>
-        <p class="featured-desc">${escapeHtml(String(app.description || "").replace(/[#*>`]/g, "").slice(0, 90))}</p>
+        <p class="featured-desc">${escapeHtml(String(app.description || "").replace(/[#*>`]/g, ""))}</p>
       </a>`;
     })
     .join("");
