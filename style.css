@@ -3713,3 +3713,8 @@ textarea:focus-visible,
 .featured-top .featured-icon { margin: 0 !important; flex: 0 0 48px !important; }
 .featured-top h3 { text-align: left !important; margin: 0 !important; }
 .featured-desc { text-align: left !important; }
+
+/* Featured cards never squish */
+.featured-grid { align-items: stretch; }
+.featured-card { flex: 0 0 auto !important; width: 272px; min-width: 272px; max-width: 272px; }
+@media (min-width: 641px) { .featured-card { width: 340px; min-width: 340px; max-width: 340px; } }
