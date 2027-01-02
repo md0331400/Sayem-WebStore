@@ -3741,3 +3741,6 @@ textarea:focus-visible,
   background: transparent !important; border: none !important; box-shadow: none !important;
 }
 .app-card::before, .app-card::after, .app-card-bg { display: none !important; }
+
+/* Detail About: full description, never clamped */
+.app-desc { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
